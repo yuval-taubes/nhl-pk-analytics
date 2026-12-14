@@ -1,15 +1,19 @@
-import { useState } from 'react'
-import type { Clip, measure } from './geometry'
+import { useMemo } from 'react'
+import { laneWindow, type Clip, type measure } from './geometry'
 import Notes from './Notes'
+import { contactFrames, cueNames, type Cue } from './contacts'
 
 type Props={clip:Clip; at:number; analysis:ReturnType<typeof measure>; focus:number; target:number
+  cues:Cue[]; slowReview:(frame:number,from?:number)=>void; seek:(frame:number)=>void
+  tab:number; setTab:(tab:number)=>void
+  children:React.ReactNode
   inspect:number; choose:(i:number)=>void; aim:(i:number)=>void; jump:(n:number)=>void; running:boolean}
 const fmt=(n:number|null,u=' ft')=>n===null?'—':n.toFixed(1)+u
 const delta=(n:number)=> (n>0?'+':'')+fmt(n)
-const tabs=['Movement','Lanes','Coverage','Review']
-export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,aim,jump,running}:Props){
-  const [tab,setTab]=useState(0)
-  const label=(i:number)=>running?(clip.players[i].attack?'PP':'PK')+' '+(i+1):'#'+clip.players[i].number+' '+clip.players[i].name
+const tabs=['Movement','Lanes','Coverage','Review','PK read']
+export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,aim,jump,running,cues,slowReview,tab,setTab,children,seek}:Props){
+  const lane=useMemo(()=>tab===1?laneWindow(clip,focus,target):undefined,[clip,focus,target,tab])
+  const label=(i:number)=>'#'+clip.players[i].number+' '+clip.players[i].name
   const row=(name:string,value:string)=><div className="tr-line" key={name}><span>{name}</span><b>{value}</b></div>
   const near=m.pressure[0]
   const mark=clip.players[inspect]
@@ -18,12 +22,13 @@ export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,ai
   return <aside className="tr-panel">
     <div className="tr-tabs">{tabs.map((t,i)=><button key={t} aria-pressed={tab===i} onClick={()=>setTab(i)}>{t}</button>)}</div>
     <div className="tr-read">
-      <div hidden={tab===3}>
+      {children}
+      <div hidden={tab>=3}>
         {!running && <label>Study attacker<select value={focus} onChange={e=>choose(+e.target.value)}>
           {m.pp.map(i=><option key={i} value={i}>{label(i)}{i===scorer?' · Scorer':''}</option>)}
         </select></label>}
         {!running && inspect!==focus && <p>{label(inspect)} · {mark.attack?clip.pp:clip.pk} {mark.goalie?'goalie':gap?'· '+fmt(gap.gap)+' to attacker':''}</p>}
-        <small>{m.elapsed.toFixed(1)} s lookback · Current frame vs earlier position</small>
+        {tab!==1 && <small>{m.elapsed.toFixed(1)} s lookback · Current frame vs earlier position</small>}
       </div>
       {tab===0 && <>
         <h3>Puck travel</h3>
@@ -45,8 +50,20 @@ export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,ai
         {!running && <label>Potential receiver<select value={target} onChange={e=>aim(+e.target.value)}>
           {m.lanes.map(l=><option key={l.i} value={l.i}>{label(l.i)}</option>)}
         </select></label>}
+        {lane && <section className="tr-lane">
+          <h3>{clip.practice?'Same half-second':lane.change>0?'Widest gain in 0.5 s':'No gain over 0.5 s'} · #{clip.players[focus].number} to #{clip.players[target].number}</h3>
+          <small>Nearest defender to the white passing line</small>
+          <div className="tr-lane-steps">
+            {[lane.start,lane.end].map((frame,i)=><button key={frame} onClick={()=>seek(frame)} aria-pressed={frame===at}>
+              {((frame-clip.length)/10).toFixed(1)} s<b>{fmt(i?lane.after.ft:lane.before.ft)}</b>
+            </button>)}
+            <button className="tr-action" onClick={()=>slowReview(lane.end,lane.start)}>Watch ¼×</button>
+          </div>
+          <p>{label(lane.before.i)} was closest to the line. {lane.after.i===lane.before.i?'Still closest at the end.':label(lane.after.i)+' ended closest.'}</p>
+          <small>Keep the line fixed at its starting position: #{clip.players[lane.before.i].number} ends {fmt(lane.original)} away. {lane.fixed.i===lane.before.i?'Still nearest to that line.':'#'+clip.players[lane.fixed.i].number+' is now nearest at '+fmt(lane.fixed.ft)+'.'}</small>
+        </section>}
         <h3>Passing options</h3>
-        <small>Minimum PK skater distance from the direct line. No stick, intent or completed pass inferred.</small>
+        <small>Current gaps vs {m.elapsed.toFixed(1)} s ago. Distances exclude stick reach and cannot confirm a pass.</small>
         <div className="tr-grid"><span>Receiver</span><span>Gap</span><span>Change</span></div>
         {m.lanes.map(l=><button className="tr-grid" key={l.i} aria-pressed={target===l.i} onClick={()=>aim(l.i)}>
           <span>{label(l.i)}</span><span>{fmt(l.gap)}</span><span>{delta(l.change)}</span></button>)}
@@ -85,12 +102,44 @@ export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,ai
         {row('Puck shift',delta(m.cross))}
         {row('Puck angle change at net',fmt(m.angleChange,'°'))}
         <small>Positive shifts go up the diagram. Position does not show pad coverage or sightlines.</small>
+        {clip.practice?<small>Scripted practice positions. No NHL footage or tracked shifts.</small>:<>
         <h3>Source check</h3>
         {row('Release vs shot record',fmt(clip.error))}
         {row('Shift source',clip.shiftSource.toUpperCase())}
         <small>{clip.key} · NHL recreation via Zenodo 21608977. Only the last 2 s have the full timing and lineup screen.</small>
+        </>}
       </>}
-      <div hidden={tab!==3}><Notes clip={clip} at={at} jump={jump}/></div>
+      <div hidden={tab!==3}>
+        {tab===3 && <ContactCheck clip={clip} at={at} jump={jump} cues={cues} slowReview={slowReview}/>}
+        {!clip.practice && <Notes clip={clip} at={at} jump={jump} running={running}/>}
+      </div>
     </div>
   </aside>
+}
+
+function ContactCheck({clip,at,cues,jump,slowReview}:Pick<Props,'clip'|'at'|'cues'|'jump'|'slowReview'>){
+  const time=(frame:number)=>((frame-clip.length)/10).toFixed(1)+' s'
+  const gap=({i,ft}:{i:number;ft:number})=>'#'+clip.players[i].number+' · '+fmt(ft)
+  return <section className="tr-contact">
+    <h3>Check a touch</h3>
+    <small>{clip.practice?'Final 2 s · Scripted movement. Compare proximity with the estimated control timeline.':'Final 2 s · Watch the NHL highlight to tell a one-timer from a tip or a settled puck. Distance alone cannot confirm contact.'}</small>
+    {cues.map(c=>{
+      const p=clip.players[c.player]
+      return <div className="tr-cue" key={c.at}>
+        <button aria-pressed={at===c.at} onClick={()=>jump(c.at)}>
+          <b>{cueNames[c.kind]} · {time(c.at)}</b>
+          <span>Near {p.attack?clip.pp:clip.pk} #{p.number} {p.name}</span>
+        </button>
+        <button aria-label={'Watch at quarter speed to '+time(c.at)} onClick={()=>slowReview(c.at)}>Watch ¼×</button>
+      </div>
+    })}
+    {!cues.length && <p>No clear cue. Step through the release to check for a missed touch.</p>}
+    <h3>Nearest to the puck</h3>
+    {at<clip.length-20 ? <button className="tr-action" onClick={()=>jump(clip.length-20)}>Go to final 2 s</button> :
+      <>
+        <div className="tr-grid"><span>Time</span><span>{clip.pp} PP</span><span>{clip.pk} PK</span></div>
+        {contactFrames(clip,at).map(r=><button key={r.frame} className="tr-grid" aria-pressed={r.frame===at}
+          onClick={()=>jump(r.frame)}><span>{time(r.frame)}</span><span>{gap(r.pp)}</span><span>{gap(r.pk)}</span></button>)}
+      </>}
+  </section>
 }

@@ -1,8 +1,10 @@
-# NHL Special Teams Scouting Lab · v3.0.0
+# NHL Special Teams Scouting Lab · v3.1.0
 
 [Open PK Lab](https://yuval-taubes.github.io/nhl-pk-analytics/) · [Guided demo](docs/demo.md) · [User guide](Frontend/USER-GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Where does Edmonton create danger on the power play? Where does Calgary allow it? Start with the **Danger map**, compare the two profiles in **Matchup**, then check their actual meetings in **Play explorer**. Overlap tells you where to look. It does not predict that a particular play will work.
+
+**Try [Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice).** Can one penalty killer take away a cross-ice lane? Toggle **Hold low** and **Step into lane**. Only blue #21 moves differently. Watch the same half-second at quarter speed, then use **PK read** to see what space he leaves. The drill is fictional, not a reconstruction of an NHL goal.
 
 ## Which data am I looking at?
 
@@ -11,7 +13,8 @@ Where does Edmonton create danger on the power play? Where does Calgary allow it
 | [Danger map](https://yuval-taubes.github.io/nhl-pk-analytics/#/), Players, Plays and What if | 81,172 [MoneyPuck](https://moneypuck.com/data.htm) unblocked offensive-zone attempts at 5-on-4 with both goalies in | Regular seasons 2021–22 through **Dec 11, 2026**. Starts on the last complete season, 2025–26. A shot location is not a player track. |
 | [Matchup](https://yuval-taubes.github.io/nhl-pk-analytics/#/matchup) and Trends | Shot profiles plus an NHL game ledger | Separate 5-on-4 maps from all-strength power-play opportunities in the forecast. 2026–27 is partial. |
 | More → [Scouting reports](https://yuval-taubes.github.io/nhl-pk-analytics/#/scouting) and Models | Historical dashboard snapshot or local API | The MoneyPuck **v2** model and API names are intentional. Their samples differ from the lab. |
-| [Tactical replay](docs/tactical_replay.md) | Local, separately supplied goal sequences | Research only. Neither GitHub Pages nor the portable app includes tracking data. Goals alone cannot measure PK effectiveness. |
+| More → Practice replay | Two scripted defensive routes with identical puck movement | Learn the timeline, lane comparison and PK read on Pages or offline. No NHL tracking or contact labels. |
+| [Tactical replay](docs/tactical_replay.md) | 1,832 private, separately supplied goal sequences | Local research only. Review estimated control, puck travel and film observations. Goals alone cannot measure PK effectiveness. |
 
 ## Run the lab without a database
 

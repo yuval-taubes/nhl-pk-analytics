@@ -93,6 +93,24 @@ def continuous(a, b):
     return all(math.dist(x, y) <= (18 if j == 11 else 6) for j, (x, y) in enumerate(zip(a, b)))
 
 
+def finish_frames(frames, ids, roster, sign, i, end):
+    """Optional playback only. Never append these samples to the analysis window."""
+    previous = on_ice(frames[i], ids, roster, sign)
+    result = []
+    for j in range(i+1, min(len(frames), end+6, i+11)):
+        if frames[j]['timeStamp'] != frames[i]['timeStamp'] + j-i:
+            break
+        points = on_ice(frames[j], ids, roster, sign)
+        if points is None or not continuous(previous, points):
+            break
+        result.append([[round(v, 3) for v in pt] for pt in points])
+        x, y = points[11]
+        if 89 <= x <= 94 and abs(y) <= 3:
+            return result if abs(j-end) <= 5 else []
+        previous = points
+    return []
+
+
 def replay(frames, ids, roster, sign, i, release, shifts, period):
     # Do not bridge tracking gaps, clock jumps or substitutions.
     by_index = {}
@@ -192,7 +210,12 @@ def season_export(work, out, year):
                             window=win['kind'] if spans else None,ns=ns,ew=ew,length=i-start,
                             video=link if re.fullmatch(r'https://(?:www\.)?nhl\.com/video/[a-zA-Z0-9_-]+',link) else '')
                 index.append(meta)
+                credits = [d.get(f'assist{n}PlayerId') for n in (1, 2)]
+                assists = [dict(id=pid, name=roster[pid]['lastName']['default'])
+                           for pid in credits if pid in roster and roster[pid]['teamId'] == owner]
                 save(out/f'{key}.json',dict(**meta,players=players,spots=spots,first=start,release=i,
+                                             finish=finish_frames(frames, ids, roster, sign, i, end),
+                                             assists=assists if len(assists) == sum(bool(pid) for pid in credits) else None,
                                              shiftSource=source,error=float(a['shot_pbp_err_ft']),sign=sign))
     require(len(index)==EXPECTED[year], (year,len(index)))
     print(year, len(index), 'median seconds', statistics.median(c['length'] for c in index)/10,
@@ -205,7 +228,7 @@ def main():
     parser.add_argument('work',type=Path,help='Private Phase 0 staging folder outside the repository')
     work = parser.parse_args().work.resolve()
     require(not work.is_relative_to(ROOT), 'Keep review data outside the repository')
-    out = work/'replay-v1'
+    out = work/'replay-v2'
     out.mkdir(exist_ok=True)
     index, provenance = [], {}
     for year in EXPECTED:

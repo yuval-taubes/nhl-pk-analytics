@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Clip } from './geometry'
 
-type Review = {frame:number; status:string; text:string; correction:string; alternative:string; saved:string}
+type Observation={touch?:string; playerId?:number}
+type Review = Observation & {frame:number; status:string; text:string; correction:string; alternative:string; saved:string}
+const options=['One-timer','Received and settled','Quick redirection','Tip / deflection','Rebound','No contact','Cannot tell']
 const prefix='pk:film:1:'
 function readReviews(key:string):Review[] {
   try {
@@ -21,15 +23,18 @@ function downloadNotes() {
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 
-const empty={status:'Uncertain',text:'',correction:'',alternative:''}
-export default function Notes({clip,at,jump}:{clip:Clip;at:number;jump:(n:number)=>void}) {
+const empty={status:'Uncertain',text:'',correction:'',alternative:'',touch:'',playerId:0}
+export default function Notes({clip,at,jump,running}:{clip:Clip;at:number;jump:(n:number)=>void;running:boolean}) {
   const [rows,setRows]=useState(()=>readReviews(clip.key))
   const [draft,setDraft]=useState(empty)
   const [error,setError]=useState('')
   const [edit,setEdit]=useState(-1)
+  const label=(p:Clip['players'][number])=>(p.attack?clip.pp:clip.pk)+' #'+p.number+' '+p.name
   function save(){
     const next=[...rows]
-    next[edit<0?rows.length:edit]={...draft,frame:clip.first+at,saved:new Date().toISOString()}
+    const {touch,playerId,...note}=draft
+    next[edit<0?rows.length:edit]={...note,frame:clip.first+at,saved:new Date().toISOString(),
+      ...(touch?{touch,playerId:playerId||undefined}:{})}
     try {
       localStorage.setItem(prefix+clip.key,JSON.stringify(next))
       setRows(next)
@@ -46,8 +51,17 @@ export default function Notes({clip,at,jump}:{clip:Clip;at:number;jump:(n:number
       <p>{r.text}</p>
       {r.correction && <p>Correction: {r.correction}</p>}
       {r.alternative && <p>Alternative: {r.alternative}</p>}
-      <button onClick={()=>{jump(r.frame-clip.first);setDraft(r);setEdit(i)}}>Edit</button>
+      {r.touch && <p className="tr-observation">Film: {r.touch}{clip.players.filter(p=>p.id===r.playerId).map(p=>' · '+label(p))}</p>}
+      <button onClick={()=>{jump(r.frame-clip.first);setDraft({...empty,...r});setEdit(i)}}>Edit</button>
     </article>)}
+    <label>Touch seen on film<select value={draft.touch} onChange={e=>setDraft({...draft,touch:e.target.value,playerId:0})}>
+      <option value="">Not reviewed</option>
+      {options.map(t=><option key={t}>{t}</option>)}
+    </select></label>
+    {draft.touch && <label>Player on film<select value={draft.playerId} onChange={e=>setDraft({...draft,playerId:+e.target.value})}>
+      <option value={0}>Unidentified</option>
+      {clip.players.map(p=><option key={p.id} value={p.id}>{label(p)}</option>)}
+    </select></label>}
     <label>Film check<select value={draft.status} onChange={e=>setDraft({...draft,status:e.target.value})}>
       {['Uncertain','Matches film','Needs correction','Not visible'].map(t=><option key={t}>{t}</option>)}
     </select></label>
@@ -55,7 +69,7 @@ export default function Notes({clip,at,jump}:{clip:Clip;at:number;jump:(n:number
       <label key={k}>{['Hockey read','Correction / timing','Alternative explanation'][i]}
         <textarea rows={2} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>
       </label>)}
-    <button className="tr-action" disabled={!draft.text.trim()&&!draft.correction.trim()&&!draft.alternative.trim()} onClick={save}>
+    <button className="tr-action" disabled={running||(!draft.touch&&!draft.text.trim()&&!draft.correction.trim()&&!draft.alternative.trim())} onClick={save}>
       {edit<0?'Save':'Update'} at {((at-clip.length)/10).toFixed(1)} s
     </button>
     {edit>=0 && <button onClick={()=>{setEdit(-1);setDraft(empty)}}>Cancel edit</button>}

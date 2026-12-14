@@ -1,8 +1,12 @@
-# PK Lab v3.0.0 | User and maintenance guide
+# PK Lab v3.1.0 | User and maintenance guide
 
 ## Start here
 
 For the separate local goal-tracking library, see the [Tactical replay handbook](../docs/tactical_replay.md). It requires private inputs and a development server. It is not part of the portable HTML.
+
+**More → [Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice)** works on Pages and offline. The skaters and puck are scripted, not NHL data. Start on **Lanes** with #18 and #24. **Watch ¼×** plays from −1.8 to −1.3 s. The two time buttons jump to those frames. Switch **Hold low** to **Step into lane**: only #21 changes route. The closest defender finishes 3.2 ft from the direct line instead of 6.8 ft. The puck follows the same script, even through traffic. This is a spacing exercise, not a collision model.
+
+The yellow ring indicates likely control; blue stripes show travel and grey means unclear. Use **PK read** to follow a defender. **Review** shows proximity, not film evidence. Only private clips support saved film notes. Times are relative to release, not the goal line.
 
 Open the [hosted lab](https://yuval-taubes.github.io/nhl-pk-analytics/) or open a locally built `PK-Lab.html` in a desktop or mobile browser. All six lab views work offline. The NHL highlight and game log buttons open external pages and require internet access. The source project also runs through Vite. See [Development](#development).
 
@@ -92,6 +96,8 @@ In a second terminal in the same folder run the checks. They default to installe
 npm run lint
 npm run build
 npm run qa:lab
+npm run qa:replay
+npm run qa:possession
 npm run qa:tools
 npm run qa:history
 npm run build:portable

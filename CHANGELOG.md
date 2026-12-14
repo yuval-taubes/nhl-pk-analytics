@@ -1,5 +1,12 @@
 # Release notes
 
+## [3.1.0](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice) · 2026-12-14
+
+- **Pages and offline:** More → Practice replay. Compare two defensive routes, follow the puck in slow motion and see which defender is nearest the passing line. The drill is synthetic. The six-season snapshot, forecast and historical models are unchanged.
+- **Lane comparison:** inspect half-second changes for any PP pair. Compare the moving passing line with the same line held at its original endpoints. A geometric gap does not prove the puck can get through.
+- **Local tracking:** player control estimates, transit jumps, optional finishes, separate assist credits, quick-touch film notes and one-second PK comparisons. [Setup and limitations](docs/tactical_replay.md). Old clips stop at release; rebuild the private export separately for finishes. No raw clips or reviewer records are published.
+- **Upgrading:** rebuild portable copies. No database change. Existing local notes remain readable at the same browser origin. The static wordmark is included.
+
 ## [3.0.0](https://yuval-taubes.github.io/nhl-pk-analytics/) · 2026-12-13
 
 PK Lab now opens on a rink. A coach can compare where a power play shoots with where a penalty kill allows shots, then inspect the attempts from games between those teams.

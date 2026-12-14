@@ -17,7 +17,7 @@ import { version } from '../../package.json'
 
 const Reports = lazy(() => import('../App'))
 const reviewEnabled = import.meta.env.DEV && __TACTICAL__
-const Replay = reviewEnabled ? lazy(() => import('./replay/Replay')) : null
+const Replay = lazy(() => import('./replay/Replay'))
 const routes = {
   map: '#/',
   matchup: '#/matchup',
@@ -33,9 +33,10 @@ const more = [
   ['About', 'about'],
   ['Data honesty', 'data-honesty'],
 ]
-function readRoute(): View | 'replay' | undefined {
+function readRoute(): View | 'replay' | 'practice' | undefined {
   const hash = window.location.hash
   if (reviewEnabled && hash.split('?')[0] === '#/replay') return 'replay'
+  if (hash === '#/practice') return 'practice'
   if (!hash || hash === '#/map') return 'map'
   return (Object.keys(routes) as View[]).find((k) => routes[k] === hash)
 }
@@ -125,7 +126,7 @@ export default function Shell() {
               )
             })}
           </nav>
-          {route && route !== 'replay' && (
+          {route && route !== 'replay' && route !== 'practice' && (
             <select
               aria-label="Season"
               className="lab-year"
@@ -146,6 +147,7 @@ export default function Shell() {
             </summary>
             <div>
               <small className="lab-release">PK Lab v{version}</small>
+              <a href="#/practice">Practice replay</a>
               {reviewEnabled && <a href="#/replay">Tactical replay</a>}
               {more.map(([label, path]) => (
                 <a
@@ -223,8 +225,8 @@ export default function Shell() {
         </p>
       </dialog>
       <MatchupContext.Provider value={{ pair, change }}>
-        {route === 'replay' ? (
-          <Suspense fallback={<p>Opening replay…</p>}>{Replay && <Replay />}</Suspense>
+        {route === 'replay' || route === 'practice' ? (
+          <Suspense fallback={<p>Opening replay…</p>}><Replay practiceMode={route==='practice'}/></Suspense>
         ) : route ? (
           <Lab side={side} setSide={setSide} key={year} view={route} year={year} />
         ) : (

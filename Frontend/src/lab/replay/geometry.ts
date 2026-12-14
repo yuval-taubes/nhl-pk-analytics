@@ -5,8 +5,11 @@ export type Summary = {
   window:string|null; video:string
 }
 export type Clip = Summary & {
+  practice?:boolean
   players:{name:string; number:number; id:number; attack:boolean; goalie:boolean}[]
   spots:XY[][]; first:number; release:number; error:number; sign:number; shiftSource:string
+  finish?:XY[][]
+  assists?:{id:number;name:string}[]|null
 }
 export const distance = (a:XY,b:XY) => Math.hypot(a[0]-b[0],a[1]-b[1])
 export const average = (values:number[]) => values.reduce((s,x)=>s+x,0)/values.length
@@ -16,6 +19,28 @@ export function segmentGap(a:XY,b:XY,p:XY) {
   const x=b[0]-a[0], y=b[1]-a[1]
   const t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)))
   return distance([a[0]+x*t,a[1]+y*t],p)
+}
+
+// Compare a moving passing line with the same line held at its original
+// endpoints. A defender's distance from a segment does not include stick reach.
+export function laneWindow(c:Pick<Clip,'spots'|'players'|'length'|'practice'>,from:number,to:number){
+  const pk=c.players.flatMap((p,i)=>!p.attack&&!p.goalie?[i]:[])
+  function closest(line:XY[],defence:XY[]){
+    return pk.map(i=>({i,ft:segmentGap(line[from],line[to],defence[i])}))
+      .reduce((a,b)=>a.ft<=b.ft?a:b)
+  }
+  let best
+  // Both scripted routes use the identical interval [-1.8, -1.3] s.
+  const first=c.length-(c.practice?13:15)
+  const last=c.practice?first:c.length
+  for(let end=first;end<=last;end++){
+    const start=end-5,a=c.spots[start],b=c.spots[end]
+    const before=closest(a,a),after=closest(b,b)
+    const change=after.ft-before.ft
+    if(!best||change>best.change)best={start,end,before,after,change,fixed:closest(a,b),
+      original:segmentGap(a[from],a[to],b[before.i])}
+  }
+  return best
 }
 
 function path(frames:XY[][], index:number, start:number, end:number) {
@@ -138,7 +163,7 @@ export function reviewMoments(c:Clip, focus:number, target:number) {
 }
 
 // Compare three equal one-second windows, all inside the screened portion.
-// The archive export stops at release, so no positive offsets are observable.
+// The optional finish is for playback only; don't use it to adjust release.
 export function releaseCheck(c:Clip) {
   const end = c.spots.length - 1
   const scorer = c.players.findIndex(p=>p.id===c.scorer)
@@ -179,5 +204,15 @@ export function checkClip(c:Clip, meta:Summary) {
       c.spots.length!==meta.length+1 || c.length!==meta.length || c.length<20 || c.release-c.first!==c.length ||
       c.spots.some(row=>row.length!==12 || row.some(([x,y])=>!Number.isFinite(x+y)||Math.abs(x)>101||Math.abs(y)>43.5)))
     throw Error('Unexpected sequence')
+  // A v1 clip has no finish. Only show a v2 extension with a continuous
+  // path to the goal mouth and the same number of tracked positions.
+  if(c.finish?.length){
+    const last=c.finish.at(-1)![11]
+    if(c.finish.length>10 || c.finish.some((row,k)=>{
+      const prev=k ? c.finish![k-1] : c.spots[c.length]
+      return row.length!==12 || row.some(([x,y],i)=>!Number.isFinite(x+y) ||
+        Math.abs(x)>101 || Math.abs(y)>43.5 || distance([x,y],prev[i])>(i===11?18.002:6.002))
+    }) || last[0]<89 || last[0]>94 || Math.abs(last[1])>3) throw Error('Unexpected finish')
+  }
   return c
 }

@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -12,6 +12,7 @@
     "build:portable": "tsc -b && node scripts/portable.mjs",
     "qa:lab": "node scripts/qa-lab.mjs",
     "qa:replay": "node --experimental-strip-types scripts/qa-replay.mjs",
+    "qa:possession": "node --experimental-strip-types scripts/qa-possession.mjs --self-test",
     "qa:tools": "node --experimental-strip-types scripts/qa-tools.mjs",
     "qa:history": "node --experimental-strip-types scripts/qa-history.mjs",
     "lint": "eslint .",

@@ -1,6 +1,8 @@
 # Validation Status
 
-Release review: 2026-12-13 · v3.0.0
+Release review: 2026-12-14 · v3.1.0
+
+**Replay boundary:** the public drill is scripted and excluded from all evidence counts. Geometry tests compare two routes and check the ten PP pairs per private clip. The 569 goals with an eligible control change and 1,258 with a touch prompt are overlapping subsets of 1,832 screened goals. These are software outputs, not validated pass labels or independent outcomes. See the [film pilot and unscored review protocols](tactical_replay.md#analyst-validation-before-labels).
 
 The historical database checks below retain their original scope (2026-07-15 baseline). Releasing the lab does not imply a new ingestion or model fit. See the [lab guide](../Frontend/USER-GUIDE.md) for the separate six-season export and [replay handbook](tactical_replay.md) for the private sample.
 

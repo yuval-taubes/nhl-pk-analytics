@@ -1,4 +1,4 @@
-# PK Lab v3.0.0 · Frontend
+# PK Lab v3.1.0 · Frontend
 
 React + TypeScript site for the NHL penalty kill analytics project.
 
@@ -130,4 +130,4 @@ The UI should feel like a hockey operations research piece:
 
 ## Release checks
 
-The version shown under More comes from `package.json`. Keep the lockfile and lab smoke test in sync. Run the [browser and offline checks](USER-GUIDE.md#development). The Pages workflow builds from `main` with `GITHUB_PAGES=true`. Check that the deployed site opens at its repository subpath, shows the expected version and loads the season files. [Tactical replay](../docs/tactical_replay.md) requires a separate development setup.
+The version shown under More comes from `package.json`. Keep the lockfile in sync. Run the [browser and offline checks](USER-GUIDE.md#development). The Pages workflow builds from `main` with `GITHUB_PAGES=true`. Check the repository subpath, version, season files and **More → Practice replay**. The practice route uses scripted coordinates from `src/lab/replay/practice.ts`. Only [private Tactical replay](../docs/tactical_replay.md) requires external files and a development server.

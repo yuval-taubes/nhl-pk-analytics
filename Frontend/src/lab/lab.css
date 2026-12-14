@@ -52,15 +52,12 @@ body {
   padding: 0 2.8vw;
 }
 .lab-word {
-  font: 1000 italic clamp(24px, 2.25vw, 36px) / 1 'Arial Black', Arial, sans-serif;
-  letter-spacing: -0.055em;
-  white-space: nowrap;
-  transform: scaleX(1.13);
-  transform-origin: left;
+  width: clamp(116px, 10.5vw, 176px);
+  flex: none;
 }
-.lab-word em {
-  color: var(--mint);
-  margin: 0 0.16em;
+.lab-word img {
+  width: 100%;
+  height: auto;
 }
 .lab-inner nav,
 .lab-inner a,

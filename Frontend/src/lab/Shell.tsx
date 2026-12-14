@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import Lab from './Lab'
+import wordmark from './pk-lab.webp?inline'
 import { MatchupContext, type Pair } from './pair'
 import { views, seasons, seasonLabel, type View } from './data'
 import { version } from '../../package.json'
@@ -103,7 +104,7 @@ export default function Shell() {
       <header className="lab-head">
         <div className="lab-inner">
           <a className="lab-word" href="#/" aria-label="PK Lab home">
-            PK <em>/</em> LAB
+            <img src={wordmark} alt="PK Lab" width="540" height="180" />
           </a>
           <nav aria-label="Primary navigation">
             {(Object.keys(routes) as View[]).map((key) => {

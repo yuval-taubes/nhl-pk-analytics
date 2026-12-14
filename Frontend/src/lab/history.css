@@ -288,7 +288,7 @@
     padding: 5px 2px;
   }
   .lab-word {
-    font-size: 21px;
+    width: 106px;
   }
   .lab-inner summary {
     font-size: 14px;
@@ -349,7 +349,7 @@
     padding-inline: 6px;
   }
   .lab-word {
-    font-size: 18px;
+    width: 92px;
   }
   .lab-inner select.lab-year {
     font-size: 12px;

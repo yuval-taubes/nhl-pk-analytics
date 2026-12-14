@@ -1,0 +1,458 @@
+.tool-panel .ice-cta svg {
+  position: static;
+  transform: none;
+}
+.ice-lab .tool-panel .ice-cta {
+  font-size: 1em;
+}
+.ice-lab .fingerprint .trait-detail .ice-cta:hover {
+  background: var(--mint);
+}
+.ice-lab .player-head .selection {
+  color: var(--mint);
+  font-size: 0.92em;
+}
+.lab-players .ice-stage {
+  max-height: 68svh;
+}
+.ice-lab .play-links a {
+  color: var(--mint);
+}
+.lab-inner nav {
+  gap: 1vw;
+}
+.lab-inner nav a {
+  padding-inline: 0.7vw;
+  gap: 0.52em;
+  white-space: nowrap;
+}
+.nav-short {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .lab-inner nav {
+    gap: 0.6vw;
+    margin-left: 1vw;
+    padding-left: 1vw;
+  }
+  .lab-inner nav a {
+    font-size: 14px;
+  }
+  .lab-inner {
+    gap: 14px;
+  }
+}
+@media (min-width: 741px) and (max-width: 970px) {
+  .lab-inner nav svg {
+    display: none;
+  }
+  .lab-inner nav a {
+    font-size: 13px;
+  }
+  .lab-inner nav {
+    padding-left: 0;
+    margin-left: 0;
+  }
+  .lab-inner nav::before {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .lab-inner {
+    gap: 0 12px;
+    padding-inline: 10px;
+  }
+  .lab-inner nav {
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .lab-inner nav a {
+    font-size: clamp(12px, 3.3vw, 15px);
+    padding: 0 2px 5px;
+    min-height: 54px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  .lab-inner nav svg {
+    display: block;
+    height: 18px;
+  }
+  .nav-short {
+    display: inline;
+  }
+  .nav-full {
+    display: none;
+  }
+}
+.tool-panel {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(140deg, #162638, #0d1826);
+  padding: clamp(16px, 1.55vw, 26px);
+  min-width: 0;
+}
+.tool-panel h2,
+.tool-panel h3,
+.tool-panel p {
+  margin: 0;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+.tool-panel h2 {
+  font-size: 1.35em;
+}
+.tool-panel p {
+  color: #d6e3ef;
+  margin-top: 8px;
+}
+.tool-panel .tool-note,
+.headings,
+.chain small,
+.event-camera small {
+  font-size: 0.86em;
+  color: var(--steel);
+}
+.tool-panel .ice-cta,
+.tool-panel .ice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 8px;
+  width: auto;
+}
+.player-grid,
+.scenario-grid,
+.player-map {
+  display: grid;
+  gap: clamp(12px, 1.25vw, 22px);
+  min-width: 0;
+}
+.player-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(430px, 1fr);
+}
+.player-map {
+  grid-template-rows: auto 1fr;
+}
+.player-pick,
+.player-tabs,
+.scenario-actions,
+.trait-detail > div,
+.play-links,
+.event-camera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.player-pick {
+  min-width: 0;
+}
+.player-pick label {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  flex: 1;
+}
+.player-pick select {
+  min-width: 0;
+  max-width: 24vw;
+  text-overflow: ellipsis;
+}
+.player-pick b,
+.player-tabs b,
+.fingerprint .headings span:nth-child(2),
+.trait > span:nth-child(2) small {
+  color: var(--mint);
+}
+.player-pick label + label b,
+.player-tabs button + button b,
+.fingerprint .headings span:nth-child(3),
+.trait > span:nth-child(3) small {
+  color: #8ac4ff;
+}
+.ice-lab .player-tabs button {
+  font-size: 1.08em;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--steel);
+  padding: 0 0 8px;
+  text-align: left;
+}
+.ice-lab .player-tabs button[aria-pressed='true'] {
+  color: white;
+  border-color: var(--mint);
+}
+.ice-lab .player-tabs button + button[aria-pressed='true'] {
+  border-color: #8ac4ff;
+}
+.player-tabs {
+  gap: 8px 22px;
+}
+.fingerprint {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fingerprint h2 {
+  margin-bottom: 6px;
+}
+.fingerprint .trait {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  align-items: center;
+  text-align: left;
+  gap: 1em;
+  min-height: 2.85em;
+  flex: 1;
+  padding: 4px 8px;
+  font-weight: 550;
+  font-size: 0.95em;
+  border-radius: 6px;
+}
+.fingerprint .headings {
+  font-size: 0.87em;
+  flex: 0;
+}
+.trait > span + span {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 6px;
+  gap: 5px;
+}
+.trait small {
+  font-size: 0.9em;
+}
+.trait > span + span:after,
+.trait i {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  left: 0;
+  right: 0;
+  border-radius: 8px;
+  background: #fff2;
+}
+.headings > span + span:after {
+  display: none;
+}
+.trait i {
+  background: var(--mint);
+}
+.trait > span:last-child i {
+  background: #8ac4ff;
+}
+.fingerprint button:hover,
+.fingerprint button[aria-pressed='true'] {
+  background: #29435b;
+}
+.trait-detail {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 10px;
+}
+.trait-detail h3 {
+  font-size: 1.05em;
+}
+.trait-detail p {
+  font-size: 0.93em;
+  margin-bottom: 12px;
+}
+.scenario-grid {
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.65fr);
+  align-items: start;
+}
+.inputs label,
+.inputs label > span {
+  display: flex;
+  gap: 10px;
+  font-weight: 600;
+}
+.inputs label {
+  flex-direction: column;
+  margin-top: 1.5em;
+}
+.inputs label > span {
+  justify-content: space-between;
+  align-items: center;
+}
+.inputs b,
+.scenario-output h2,
+.scenario-row span:last-child {
+  color: var(--mint);
+}
+.inputs input[type='range'] {
+  width: 100%;
+  padding: 0;
+  min-height: 26px;
+  accent-color: var(--mint);
+}
+.scenario-actions {
+  margin-top: 1.6em;
+}
+.scenario-output > div:first-child > span {
+  font-size: 0.9em;
+  color: var(--steel);
+  font-weight: 600;
+}
+.scenario-output h2 {
+  margin: 6px 0;
+  font-size: clamp(22px, 2.05vw, 34px);
+  line-height: 1.18;
+}
+.scenario-row {
+  display: grid;
+  grid-template-columns: 7em 1fr 6em 6em;
+  gap: 1em;
+  align-items: center;
+  min-height: 3.25em;
+  text-align: right;
+  border-bottom: 1px solid #ffffff19;
+}
+.scenario-row span:first-child {
+  text-align: left;
+}
+.scenario-row.affected span:first-child {
+  font-weight: 700;
+}
+.scenario-row.headings {
+  margin-top: 18px;
+  font-size: 1em;
+  color: var(--steel);
+}
+.scenario-row.headings span:first-child,
+.scenario-row.sum span:first-child {
+  grid-column: span 2;
+}
+.scenario-row i {
+  display: block;
+  background: #8da9ca;
+  height: 0.5em;
+  border-radius: 0 3px 3px 0;
+}
+.scenario-row i + i {
+  background: var(--mint);
+  margin-top: 4px;
+}
+.scenario-row.sum {
+  font-weight: 750;
+  border: 0;
+}
+.play-links,
+.event-camera,
+.chain {
+  font-size: 0.92em;
+}
+.play-links {
+  padding: 10px var(--pad);
+  gap: 6px 18px;
+}
+.event-camera {
+  margin: 6px 0;
+}
+.play-links a,
+.ice-lab .play-links button,
+.chain small button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mint);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: 30px;
+}
+.play-links :is(a, button):hover,
+.chain small button:hover {
+  text-decoration: underline;
+}
+.chain {
+  margin: 0 var(--pad) 10px;
+  border-block: 1px solid var(--border);
+  padding: 10px 0 2px;
+}
+.chain > div {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.chain div button {
+  flex: 1 0 102px;
+  text-align: left;
+  display: grid;
+  gap: 3px;
+  background: #0b1825;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.95em;
+}
+.chain div button[aria-pressed='true'] {
+  border-color: var(--mint);
+  background: #153039;
+}
+.chain div button b {
+  color: var(--mint);
+}
+@media (max-width: 1000px) {
+  .player-pick {
+    width: 100%;
+  }
+  .player-pick select {
+    max-width: none;
+    width: 100%;
+  }
+  .player-grid,
+  .scenario-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .player-pick label {
+    flex: 1 1 100%;
+  }
+  .player-tabs {
+    gap: 10px;
+  }
+  .ice-lab .player-tabs button {
+    font-size: 1em;
+    gap: 5px;
+  }
+  .fingerprint .trait {
+    padding-inline: 3px;
+    gap: 8px;
+    font-size: clamp(12px, 3.4vw, 15px);
+    min-height: 42px;
+  }
+  .scenario-row {
+    grid-template-columns: 5.6em 1fr 4.55em 4.55em;
+    gap: 6px;
+  }
+  .scenario-row,
+  .scenario-row.headings {
+    font-size: clamp(12px, 3.45vw, 15px);
+  }
+  .tool-panel .ice-cta,
+  .tool-panel .ice-btn {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .scenario-actions,
+  .trait-detail > div {
+    gap: 6px;
+  }
+  .play-links {
+    gap: 4px 11px;
+  }
+}

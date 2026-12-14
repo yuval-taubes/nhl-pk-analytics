@@ -6,6 +6,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NhlPkIngest", "NhlPkIngest\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NhlPkApi", "NhlPkApi\NhlPkApi.csproj", "{9963B651-FAB5-42CA-B3AF-0AA26F0FC0E5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NhlPkApi.Tests", "NhlPkApi.Tests\NhlPkApi.Tests.csproj", "{D7B0C466-88D2-4216-88F8-77749EB48EA5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NhlPkIngest.Tests", "NhlPkIngest.Tests\NhlPkIngest.Tests.csproj", "{3715EF75-28D5-42B4-9C96-970703C6A277}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,6 +24,14 @@ Global
 		{9963B651-FAB5-42CA-B3AF-0AA26F0FC0E5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9963B651-FAB5-42CA-B3AF-0AA26F0FC0E5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9963B651-FAB5-42CA-B3AF-0AA26F0FC0E5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D7B0C466-88D2-4216-88F8-77749EB48EA5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7B0C466-88D2-4216-88F8-77749EB48EA5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7B0C466-88D2-4216-88F8-77749EB48EA5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7B0C466-88D2-4216-88F8-77749EB48EA5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3715EF75-28D5-42B4-9C96-970703C6A277}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3715EF75-28D5-42B4-9C96-970703C6A277}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3715EF75-28D5-42B4-9C96-970703C6A277}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3715EF75-28D5-42B4-9C96-970703C6A277}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

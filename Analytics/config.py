@@ -11,9 +11,12 @@ import os
 DB_CONFIG = {
     'host': os.getenv('NHL_DB_HOST', 'localhost'),
     'database': os.getenv('NHL_DB_NAME', 'nhl_pk_analytics'),
-    'user': os.getenv('NHL_DB_USER', 'postgres'),
+    'user': os.getenv('NHL_DB_USER', 'nhl_pk_analytics'),
     'password': os.getenv('NHL_DB_PASSWORD', ''),
-    'port': int(os.getenv('NHL_DB_PORT', '5432'))
+    'port': int(os.getenv('NHL_DB_PORT', '5432')),
+    'connect_timeout': int(os.getenv('NHL_DB_CONNECT_TIMEOUT', '10')),
+    'sslmode': os.getenv('NHL_DB_SSLMODE', 'prefer'),
+    'application_name': os.getenv('NHL_DB_APPLICATION_NAME', 'nhl_pk_analytics')
 }
 
 # Rink dimensions (NHL standard)

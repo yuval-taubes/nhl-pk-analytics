@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+  --bg: #05080d;
+  --bg-2: #09121a;
+  --ink: #f4f8fb;
+  --muted: #c8d6e2;
+  --muted-2: #98adbd;
+  --line: rgba(205, 238, 255, 0.16);
+  --line-strong: rgba(205, 238, 255, 0.28);
+  --cyan: #6ee7ff;
+  --cyan-bright: #b9f5ff;
+  --cyan-soft: rgba(110, 231, 255, 0.14);
+  --red: #ff5268;
+  --red-soft: rgba(255, 82, 104, 0.16);
+  --green: #4de39a;
+  --green-soft: rgba(77, 227, 154, 0.14);
+  --amber: #ffc857;
+  --amber-soft: rgba(255, 200, 87, 0.15);
+  --glass: rgba(255, 255, 255, 0.075);
+  --glass-strong: rgba(255, 255, 255, 0.12);
+  --panel: rgba(10, 18, 27, 0.82);
+  --panel-solid: #0c151f;
+  --shadow: 0 28px 90px rgba(0, 0, 0, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+}
+
+a {
+  color: inherit;
+  text-decoration: none !important;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #f8fbff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

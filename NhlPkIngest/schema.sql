@@ -194,20 +194,36 @@ CREATE TABLE IF NOT EXISTS player_scouting (
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_events_game ON events(game_id, event_idx);
 CREATE INDEX IF NOT EXISTS idx_events_strength ON events(strength) WHERE strength IN ('4v5', '3v5', '5v4', '5v3');
-CREATE INDEX IF NOT EXISTS idx_game_players_game ON game_players(game_id);
+CREATE INDEX IF NOT EXISTS idx_games_home_team ON games(home_team_id);
+CREATE INDEX IF NOT EXISTS idx_games_away_team ON games(away_team_id);
+CREATE INDEX IF NOT EXISTS idx_game_players_player ON game_players(player_id);
+CREATE INDEX IF NOT EXISTS idx_game_players_team ON game_players(team_id);
+CREATE INDEX IF NOT EXISTS idx_events_team ON events(event_team_id);
 CREATE INDEX IF NOT EXISTS idx_possessions_game_team ON possessions(game_id, team_id);
+CREATE INDEX IF NOT EXISTS idx_possessions_team ON possessions(team_id);
 CREATE INDEX IF NOT EXISTS idx_possessions_start_event ON possessions(start_event_id);
 CREATE INDEX IF NOT EXISTS idx_possessions_end_event ON possessions(end_event_id);
 CREATE INDEX IF NOT EXISTS idx_possessions_entry ON possessions(entry_type) WHERE entry_type IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_shots_event ON shots(event_id);
 CREATE INDEX IF NOT EXISTS idx_shots_possession ON shots(possession_id);
+CREATE INDEX IF NOT EXISTS idx_shots_shooter ON shots(shooter_id);
 CREATE INDEX IF NOT EXISTS idx_event_players_event ON event_players(event_id);
+CREATE INDEX IF NOT EXISTS idx_event_players_player ON event_players(player_id);
+CREATE INDEX IF NOT EXISTS idx_event_players_team ON event_players(team_id);
 CREATE INDEX IF NOT EXISTS idx_game_shifts_game ON game_shifts(game_id, period, start_seconds, end_seconds);
 CREATE INDEX IF NOT EXISTS idx_game_shifts_player ON game_shifts(player_id);
+CREATE INDEX IF NOT EXISTS idx_game_shifts_team ON game_shifts(team_id);
 CREATE INDEX IF NOT EXISTS idx_game_shift_source_status ON game_shift_source_status(source_status, checked_at DESC);
 CREATE INDEX IF NOT EXISTS idx_event_on_ice_event ON event_on_ice_players(event_id);
 CREATE INDEX IF NOT EXISTS idx_event_on_ice_player ON event_on_ice_players(player_id);
+CREATE INDEX IF NOT EXISTS idx_event_on_ice_team ON event_on_ice_players(team_id);
 CREATE INDEX IF NOT EXISTS idx_event_manpower_strength ON event_manpower(strength_code_shift);
+CREATE INDEX IF NOT EXISTS idx_event_manpower_home_goalie ON event_manpower(home_goalie_id);
+CREATE INDEX IF NOT EXISTS idx_event_manpower_away_goalie ON event_manpower(away_goalie_id);
+CREATE INDEX IF NOT EXISTS idx_causal_results_team ON causal_results(team_id);
+CREATE INDEX IF NOT EXISTS idx_ga_sequences_team ON ga_sequences(team_id);
+CREATE INDEX IF NOT EXISTS idx_ga_sequences_game ON ga_sequences(game_id);
+CREATE INDEX IF NOT EXISTS idx_ga_sequences_event ON ga_sequences(event_id);
 CREATE INDEX IF NOT EXISTS idx_player_scouting_model ON player_scouting(model_name);
 CREATE INDEX IF NOT EXISTS idx_player_scouting_player ON player_scouting(player_id);
 

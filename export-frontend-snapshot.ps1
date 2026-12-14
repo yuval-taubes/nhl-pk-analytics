@@ -34,12 +34,14 @@ try {
     }
 
     $response = Invoke-WebRequest -Uri "http://localhost:5080/api/analytics/v2/dashboard" -UseBasicParsing
-    $payloadBytes = [Text.Encoding]::UTF8.GetByteCount($response.Content)
-    if ($payloadBytes -gt 1048576) {
-        $sizeMb = [Math]::Round($payloadBytes / 1MB, 2)
-        throw "Snapshot payload is $sizeMb MB. Refusing to write a GitHub Pages snapshot over 1 MB."
-    }
     $response.Content | Set-Content -LiteralPath $snapshotPath -Encoding UTF8
+    Push-Location (Join-Path $root "Frontend")
+    try {
+        npm run snapshot:compact
+    }
+    finally {
+        Pop-Location
+    }
     $sizeKb = [Math]::Round((Get-Item -LiteralPath $snapshotPath).Length / 1KB, 1)
     Write-Host "Wrote $snapshotPath ($sizeKb KB)"
 }

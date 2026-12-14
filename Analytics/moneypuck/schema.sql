@@ -9,8 +9,11 @@ CREATE TABLE IF NOT EXISTS mp_import_runs (
     team_game_rows INTEGER DEFAULT 0,
     skater_rows INTEGER DEFAULT 0,
     goalie_rows INTEGER DEFAULT 0,
-    team_season_rows INTEGER DEFAULT 0
+    team_season_rows INTEGER DEFAULT 0,
+    source_manifest JSONB
 );
+
+ALTER TABLE mp_import_runs ADD COLUMN IF NOT EXISTS source_manifest JSONB;
 
 CREATE TABLE IF NOT EXISTS mp_shots (
     season INTEGER NOT NULL,

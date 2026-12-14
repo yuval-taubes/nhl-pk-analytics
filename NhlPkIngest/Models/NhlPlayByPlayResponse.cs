@@ -69,6 +69,9 @@ public class NhlPlay
     [JsonPropertyName("situationCode")]
     public string? SituationCode { get; set; }
 
+    [JsonPropertyName("homeTeamDefendingSide")]
+    public string? HomeTeamDefendingSide { get; set; }
+
     [JsonPropertyName("typeDescKey")]
     public string? TypeDescKey { get; set; }
 

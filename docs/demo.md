@@ -1,36 +1,38 @@
-# Demo Path
+# PK Lab v3.0.0 · five-minute demo
 
-This repository is easiest to evaluate as a data product pipeline rather than a
-single notebook. The full local path uses PostgreSQL, .NET, Python, the API, and
-the frontend, but a reviewer should not need to recreate the whole database just
-to understand the work.
+Open the [live lab](https://yuval-taubes.github.io/nhl-pk-analytics/). No database or login is needed. **More** shows the release number.
 
-## What To Look At First
+1. In **Danger map**, choose 2025–26, EDM on the power play. Pick a zone and check attempts alongside average expected goals per shot. A dangerous area can still be used infrequently.
+2. In **Matchup**, compare EDM PP with CGY PK. Look for an area both teams feature. Compare the full-season profiles with the much smaller set of actual meetings.
+3. In **Play explorer**, filter for goals with video. Watch a finish before explaining it. A change of shot angle may reflect a quick pass, a defender following McDavid or a goalie moving across. Two recorded event locations cannot distinguish these explanations.
+4. Try **Players**, **Trends** and **What if**. Treat the scenario as arithmetic under fixed assumptions. Record the season and filters: a URL selects a screen, not the full selection.
+5. Under **More**, open **Scouting reports** for the older model output. Different filters and seasons mean its counts need not match the map.
 
-1. Live frontend: https://yuval-taubes.github.io/nhl-pk-analytics/
-2. `#/scouting` on the live frontend: Special Teams Scouting Lab.
-3. Root project overview: `README.md`
-4. Model capability boundaries: `Analytics/README.md`
-5. Current validation status: `docs/validation_status.md`
-6. Model cards: `docs/model_cards.md`
-7. MoneyPuck v2 architecture: `docs/moneypuck_v2_architecture.md`
-8. Frontend real-data snapshot: `Frontend/public/data/dashboard.json`
+[Worked examples and maintenance](../Frontend/USER-GUIDE.md) · [Validation](validation_status.md) · [Model cards](model_cards.md) · [Private replay setup](tactical_replay.md)
 
-The live frontend is deployed by GitHub Actions. In repository settings, GitHub
-Pages should use **GitHub Actions** as the source.
+## Reproduce the public build
 
-## Local Demo Commands
-
-Build everything that does not require a live database:
+From the repository root, with Node 22.13+:
 
 ```powershell
-dotnet build .\Data_ingestion.sln --configuration Release
-cd .\Frontend
+cd Frontend
 npm ci
+npm run lint
+npm run snapshot:check
+$env:GITHUB_PAGES = "true"
 npm run build
-cd ..
-python -m compileall Analytics
-python -m unittest discover -s Analytics/tests
+npm run preview
+```
+
+Open the printed URL under `/nhl-pk-analytics/`. Check the default map, season switching, highlight links and historical reports. GitHub Pages uses the **Deploy Frontend** workflow on changes under `Frontend/` on main. Verify the hosted version after deployment. Do not copy the private replay library into `public/`.
+
+## Optional backend checks
+
+From the repository root with the [.NET and Python prerequisites](../README.md#prerequisites) and analytics dependencies installed:
+
+```powershell
+dotnet test Data_ingestion.sln -c Release
+python Analytics/run_tests.py
 ```
 
 Run the golden-game regression against the local database:
@@ -53,18 +55,18 @@ Run the frontend:
 .\start-frontend.ps1
 ```
 
-The published frontend uses `Frontend/public/data/dashboard.json`, a compact
+The published historical reports use `Frontend/public/data/dashboard.json`, a compact
 snapshot generated from the real API output. That keeps the demo interactive
 even when the local database and API are off.
 
-Refresh the GitHub Pages snapshot:
+Refresh only the historical dashboard snapshot:
 
 ```powershell
 .\export-frontend-snapshot.ps1
 ```
 
 The exporter calls the trimmed MoneyPuck v2 dashboard endpoint and refuses to
-write snapshots larger than 1 MB.
+write snapshots larger than 800 KiB.
 
 ## MoneyPuck V2 Path
 
@@ -74,7 +76,7 @@ API pipeline. See:
 - `Analytics/moneypuck/README.md` for local CSV import and validation.
 - `Analytics/models_v2/README.md` for the new PK Decision Lab model suite.
 
-Local v2 flow:
+Optional local v2 rebuild: use a disposable database. The reset flag replaces imported data.
 
 ```powershell
 cd .\Analytics
@@ -95,37 +97,3 @@ three-step workflow:
 
 Full v2 model output remains available through
 `/api/analytics/v2/models/{modelKey}` for deeper local inspection.
-
-## 2.0 Launch Check
-
-Before pushing the public update:
-
-```powershell
-dotnet build .\Data_ingestion.sln --configuration Release
-python -m unittest discover -s Analytics\tests
-python -m compileall Analytics
-cd .\Frontend
-npm run build
-cd ..
-.\export-frontend-snapshot.ps1
-```
-
-The frontend uses custom CSS breakpoints rather than Bootstrap. Check at least
-desktop, tablet-ish width, and phone width before publishing. For the scouting
-page specifically, verify the current season, one previous season, a manual
-zone-card click, the Scouting Brief copy action, and 390px mobile width.
-
-## Current Headline Claim
-
-The project demonstrates an end-to-end NHL penalty-kill analytics system:
-
-- .NET ingestion from public NHL play-by-play
-- PostgreSQL schema and re-ingestion support
-- Python validation and modeling workflows
-- xG backfill into shot and possession tables
-- ASP.NET API over generated analytics output
-- React frontend for model review and scouting
-
-The current 2.0 focus is the MoneyPuck v2 penalty-kill view: shot movement,
-second chances, goalie control, fatigue, season-level scouting, and PP-vs-PK
-matchup briefs.

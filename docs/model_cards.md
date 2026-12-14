@@ -101,6 +101,9 @@ intended to keep portfolio readers from over-interpreting exploratory outputs.
 - Unit: player-season or goalie-season row.
 - Outcome: two-way short-handed xG, empirical-Bayes PK impact, uncertainty
   labels, similar-player groups, and goalie control measures.
+- Validation: the player-impact artifact includes an adjacent-season holdout
+  comparing the shrunken estimate with the unshrunken raw-impact baseline,
+  rank correlation, and approximate interval coverage.
 - Current status: primary 2.0 scouting layer.
 - Main limitations: descriptive public-data estimates, not full RAPM or video
   scouting grades.

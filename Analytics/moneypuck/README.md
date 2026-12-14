@@ -67,7 +67,7 @@ From `Analytics/`:
 ```powershell
 $env:NHL_DB_HOST = "localhost"
 $env:NHL_DB_NAME = "nhl_pk_analytics"
-$env:NHL_DB_USER = "postgres"
+$env:NHL_DB_USER = "nhl_pk_ingest"
 $env:NHL_DB_PASSWORD = "your_password"
 $env:NHL_DB_PORT = "5432"
 .\venv\Scripts\python.exe -m moneypuck.import_moneypuck --reset

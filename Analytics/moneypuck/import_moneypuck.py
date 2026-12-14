@@ -9,7 +9,13 @@ import json
 import logging
 from pathlib import Path
 
-from moneypuck.config import MONEYPUCK_FILE_GROUPS, MONEYPUCK_ROOT, describe_moneypuck_sources, validate_moneypuck_files
+from moneypuck.config import (
+    MONEYPUCK_FILE_GROUPS,
+    MONEYPUCK_ROOT,
+    build_source_manifest,
+    describe_moneypuck_sources,
+    validate_moneypuck_files,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -282,8 +288,8 @@ def main():
             cur.execute(
                 """
                 INSERT INTO mp_import_runs
-                    (source_root, shots_rows, team_game_rows, skater_rows, goalie_rows, team_season_rows)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                    (source_root, shots_rows, team_game_rows, skater_rows, goalie_rows, team_season_rows, source_manifest)
+                VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb)
                 """,
                 (
                     str(MONEYPUCK_ROOT),
@@ -292,6 +298,7 @@ def main():
                     counts["skater_rows"],
                     counts["goalie_rows"],
                     counts["team_season_rows"],
+                    json.dumps(build_source_manifest(), sort_keys=True),
                 ),
             )
         logger.info("MoneyPuck import complete: %s", counts)

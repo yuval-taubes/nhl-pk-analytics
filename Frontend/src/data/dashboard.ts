@@ -137,6 +137,7 @@ export type GoalieControlRow = {
   gsax: number
   gsax_per100?: number
   control_score: number
+  control_percentile?: number
   rebounds_allowed_above_expected: number
   rebounds_allowed_above_expected_per100?: number
   freeze_above_expected: number

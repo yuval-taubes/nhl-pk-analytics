@@ -4,37 +4,56 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: 8.0.x
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
       - name: Build .NET solution
         run: dotnet build Data_ingestion.sln --configuration Release
 
+      - name: Test .NET solution
+        run: dotnet test Data_ingestion.sln --configuration Release --no-build
+
+      - name: Reject vulnerable .NET packages
+        shell: pwsh
+        run: |
+          $audit = dotnet list Data_ingestion.sln package --vulnerable --include-transitive
+          $audit
+          if ($audit -match "has the following vulnerable packages") {
+            throw "Vulnerable .NET packages detected."
+          }
+
       - name: Install frontend dependencies
         working-directory: Frontend
         run: npm ci
+
+      - name: Audit frontend dependencies
+        working-directory: Frontend
+        run: npm run audit:dependencies
 
       - name: Lint frontend
         working-directory: Frontend
@@ -43,9 +62,21 @@ jobs:
       - name: Build frontend
         working-directory: Frontend
         run: npm run build
+      - name: Validate published snapshot
+        working-directory: Frontend
+        run: npm run snapshot:check
 
       - name: Compile analytics Python
         run: python -m compileall Analytics
 
-      - name: Run lightweight analytics contract tests
-        run: python -m unittest discover -s Analytics/tests
+      - name: Install analytics test dependencies
+        run: python -m pip install -r Analytics/requirements.txt
+
+      - name: Run analytics tests without skips
+        run: python Analytics/run_tests.py
+
+      - name: Audit Python dependencies and source
+        run: |
+          python -m pip install pip-audit==2.10.1 bandit==1.9.4
+          python -m pip_audit -r Analytics/requirements.txt --no-deps --disable-pip --progress-spinner off
+          bandit -r Analytics -x Analytics/tests,Analytics/venv -lll

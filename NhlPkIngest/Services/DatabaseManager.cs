@@ -293,49 +293,46 @@ public class DatabaseManager
     {
         if (possessions.Count == 0) return;
 
-        await using var cmd = new NpgsqlCommand(
-            @"INSERT INTO possessions (game_id, team_id, start_event_id, end_event_id, strength,
+        const string insertSql = @"INSERT INTO possessions (game_id, team_id, start_event_id, end_event_id, strength,
                 entry_type, entry_x, entry_y, start_zone, end_type, duration_seconds,
                 shot_count, goal_count, xg_sum)
-              VALUES (@game_id, @team_id, @start_event_id, @end_event_id, @strength,
-                @entry_type, @entry_x, @entry_y, @start_zone, @end_type, @duration_seconds,
-                @shot_count, @goal_count, @xg_sum)
-              RETURNING possession_id",
-            conn, transaction);
+              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+              RETURNING possession_id";
 
-        cmd.Parameters.Add("@game_id", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@team_id", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@start_event_id", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@end_event_id", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@strength", NpgsqlDbType.Varchar);
-        cmd.Parameters.Add("@entry_type", NpgsqlDbType.Varchar);
-        cmd.Parameters.Add("@entry_x", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@entry_y", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@start_zone", NpgsqlDbType.Varchar);
-        cmd.Parameters.Add("@end_type", NpgsqlDbType.Varchar);
-        cmd.Parameters.Add("@duration_seconds", NpgsqlDbType.Numeric);
-        cmd.Parameters.Add("@shot_count", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@goal_count", NpgsqlDbType.Integer);
-        cmd.Parameters.Add("@xg_sum", NpgsqlDbType.Numeric);
-        await cmd.PrepareAsync();
-
+        await using var batch = new NpgsqlBatch(conn, transaction);
         foreach (var poss in possessions)
         {
-            cmd.Parameters["@game_id"].Value = poss.GameId;
-            cmd.Parameters["@team_id"].Value = poss.TeamId;
-            cmd.Parameters["@start_event_id"].Value = poss.StartEventId;
-            cmd.Parameters["@end_event_id"].Value = poss.EndEventId;
-            cmd.Parameters["@strength"].Value = (object?)poss.Strength ?? DBNull.Value;
-            cmd.Parameters["@entry_type"].Value = (object?)poss.EntryType ?? DBNull.Value;
-            cmd.Parameters["@entry_x"].Value = (object?)poss.EntryX ?? DBNull.Value;
-            cmd.Parameters["@entry_y"].Value = (object?)poss.EntryY ?? DBNull.Value;
-            cmd.Parameters["@start_zone"].Value = (object?)poss.StartZone ?? DBNull.Value;
-            cmd.Parameters["@end_type"].Value = (object?)poss.EndType ?? DBNull.Value;
-            cmd.Parameters["@duration_seconds"].Value = poss.DurationSeconds;
-            cmd.Parameters["@shot_count"].Value = poss.ShotCount;
-            cmd.Parameters["@goal_count"].Value = poss.GoalCount;
-            cmd.Parameters["@xg_sum"].Value = poss.XgSum;
-            poss.PossessionId = (int)(await cmd.ExecuteScalarAsync() ?? 0);
+            var command = new NpgsqlBatchCommand(insertSql);
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.GameId });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.TeamId });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.StartEventId });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.EndEventId });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Varchar, Value = (object?)poss.Strength ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Varchar, Value = (object?)poss.EntryType ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)poss.EntryX ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)poss.EntryY ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Varchar, Value = (object?)poss.StartZone ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Varchar, Value = (object?)poss.EndType ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Numeric, Value = poss.DurationSeconds });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.ShotCount });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = poss.GoalCount });
+            command.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Numeric, Value = poss.XgSum });
+            batch.BatchCommands.Add(command);
+        }
+
+        await using var reader = await batch.ExecuteReaderAsync();
+        for (var index = 0; index < possessions.Count; index++)
+        {
+            if (!await reader.ReadAsync())
+            {
+                throw new InvalidOperationException($"Possession insert {index + 1} did not return an ID.");
+            }
+
+            possessions[index].PossessionId = reader.GetInt32(0);
+            if (index < possessions.Count - 1 && !await reader.NextResultAsync())
+            {
+                throw new InvalidOperationException($"Possession batch ended after {index + 1} of {possessions.Count} rows.");
+            }
         }
 
         _logger.LogDebug("Inserted {Count} possessions.", possessions.Count);

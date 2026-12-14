@@ -3,11 +3,10 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import os
-from datetime import datetime
 
+from artifact_io import write_json_atomic
 from db import DatabaseConnection
 from models.model_utils import json_safe
 from models_v2.moneypuck_pk_models import (
@@ -21,6 +20,7 @@ from models_v2.moneypuck_pk_models import (
 )
 from models_v2.player_tags import PlayerTaggingModel
 from models_v2.special_teams_matchups import SpecialTeamsMatchupModel
+from provenance import collect_run_provenance, utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def main():
     os.makedirs("models/output", exist_ok=True)
     db = DatabaseConnection()
     db.connect()
-    started_at = datetime.now()
+    started_at = utc_now()
     results = {}
 
     try:
@@ -63,12 +63,12 @@ def main():
                 "credit": "MoneyPuck.com downloadable CSV data",
             },
             "started_at": started_at.isoformat(),
-            "completed_at": datetime.now().isoformat(),
+            "completed_at": utc_now().isoformat(),
+            "provenance": collect_run_provenance(db),
             "models": results,
         }
-        path = f"models/output/models_v2_run_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(json_safe(payload), f, indent=2)
+        path = f"models/output/models_v2_run_{utc_now().strftime('%Y%m%d_%H%M%S')}.json"
+        write_json_atomic(path, json_safe(payload))
         logger.info("Combined v2 output: %s", path)
         return payload
     finally:

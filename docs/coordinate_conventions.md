@@ -1,6 +1,6 @@
 # Coordinate And Manpower Conventions
 
-Last updated: 2026-06-05
+Last updated: 2026-12-13
 
 This project has two conventions that must stay explicit because many model
 claims depend on them.
@@ -49,7 +49,19 @@ The rink coordinate system uses normalized 200 x 85 rink coordinates:
 
 - `x_norm` ranges from `0` to `200`.
 - `y_norm` ranges from `0` to `85`.
+- Home attacks toward increasing x. Use `100 + x` when home defends
+  left, `100 - x` when home defends right. The feed supplies this side
+  per event. Do not guess from the period, event owner or outcome.
+- y preserves the historical integer feed-side convention. Do not use
+  its sign to infer a player's left or right wing.
+- A missing side leaves normalized x null. The zone is relative to the
+  event team (shooter for blocked shots). Use the owner's feed zone,
+  reversed if necessary, only as fallback. Unknown is null, not neutral.
+- Blue lines are included in the ends at x <= 75 and x >= 125.
 - Shot and event models currently use nearest-net distance for xG features.
+
+See [possession validation](possession_reconstruction.md) before refreshing
+any database or training set. Historical snapshots are not migrated.
 
 That nearest-net xG approach is a modeling convention, not proof that every
 event is oriented correctly. A future validation pass should compare nearest-net

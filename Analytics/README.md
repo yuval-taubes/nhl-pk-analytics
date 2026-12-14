@@ -1,12 +1,12 @@
 # Analytics Model Guide
 
-Last updated: 2026-07-15
+Last updated: 2026-09-17
 
 This folder is the modeling layer for the penalty-kill project. It turns NHL
 play-by-play and MoneyPuck CSV data into validation reports, model outputs, and
 scouting tables.
 
-The current v2 launch run completed successfully:
+The historical v2 model run completed successfully:
 
 ```text
 models/output/models_v2_run_20260605_152014.json
@@ -184,7 +184,7 @@ From `Analytics/`:
 ```powershell
 $env:NHL_DB_HOST = "localhost"
 $env:NHL_DB_NAME = "nhl_pk_analytics"
-$env:NHL_DB_USER = "postgres"
+$env:NHL_DB_USER = "nhl_pk_ingest" # legacy runner writes player_scouting
 $env:NHL_DB_PASSWORD = "<local password>"
 $env:NHL_DB_PORT = "5432"
 .\venv\Scripts\python.exe run_models.py
@@ -195,8 +195,8 @@ The runner writes individual model JSON files plus one combined run file to `mod
 ## Legacy NHL API Findings
 
 These findings come from the successful 2026-05-15 legacy run. They remain in
-the project as background context, while the 2.0 frontend leads with MoneyPuck
-shot quality and season-by-season v2 scouting.
+the project as background context, while the v3 lab opens on MoneyPuck
+shot locations. Season-by-season v2 scouting remains under More.
 
 ### Model 2: PK Offensive-Zone Foray Risk-Reward
 

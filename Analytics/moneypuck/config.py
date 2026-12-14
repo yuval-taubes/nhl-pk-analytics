@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import hashlib
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -82,6 +84,36 @@ MONEYPUCK_FILE_GROUPS = {
 MONEYPUCK_FILES = {name: paths[0] for name, paths in MONEYPUCK_FILE_GROUPS.items() if paths}
 
 
+def _sampled_fingerprint(path: Path) -> dict:
+    """Fingerprint large CSVs without rereading multi-gigabyte inputs in full."""
+    stat = path.stat()
+    digest = hashlib.sha256()
+    sample_size = 1024 * 1024
+    with path.open("rb") as handle:
+        digest.update(handle.read(sample_size))
+        if stat.st_size > sample_size:
+            handle.seek(max(0, stat.st_size - sample_size))
+            digest.update(handle.read(sample_size))
+    digest.update(str(stat.st_size).encode("ascii"))
+    try:
+        display_path = str(path.resolve().relative_to(MONEYPUCK_ROOT.resolve()))
+    except ValueError:
+        display_path = path.name
+    return {
+        "path": display_path,
+        "bytes": stat.st_size,
+        "modified_at": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(),
+        "sampled_sha256": digest.hexdigest(),
+    }
+
+
+def build_source_manifest() -> dict:
+    return {
+        group: [_sampled_fingerprint(path) for path in paths if path.exists()]
+        for group, paths in MONEYPUCK_FILE_GROUPS.items()
+    }
+
+
 def validate_moneypuck_files():
     """Return missing MoneyPuck CSV paths."""
     missing = {}
@@ -105,6 +137,7 @@ def describe_moneypuck_sources():
         },
         "missing": validate_moneypuck_files(),
         "warnings": validate_moneypuck_freshness(),
+        "manifest": build_source_manifest(),
     }
 
 

@@ -84,9 +84,10 @@ public class GameIngester
                 gamePlayers.Add(new GamePlayer { GameId = gameId, PlayerId = p.PlayerId, TeamId = p.TeamId });
             }
         }
+        var knownPlayerIds = players.Select(player => player.PlayerId).ToHashSet();
         foreach (var shiftPlayer in shiftRows.GroupBy(s => s.PlayerId).Select(g => g.First()))
         {
-            if (shiftPlayer.PlayerId == 0 || players.Any(p => p.PlayerId == shiftPlayer.PlayerId)) continue;
+            if (shiftPlayer.PlayerId == 0 || !knownPlayerIds.Add(shiftPlayer.PlayerId)) continue;
             players.Add(new Player
             {
                 PlayerId = shiftPlayer.PlayerId,
@@ -110,7 +111,7 @@ public class GameIngester
 
         // 5. Derive possessions for PK strengths
         var allPossessions = new List<Possession>();
-        foreach (var strength in new[] { "4v5", "3v5", "3v4", "5v5", "5v4", "5v3", "4v4", "3v3" })
+        foreach (var strength in new[] { "4v5", "3v5", "3v4", "5v5", "5v4", "5v3", "4v3", "4v4", "3v3" })
         {
             var possessions = _possessionTracker.ExtractPossessions(
                 processedEvents, gameId, homeTeamId, strength);
@@ -156,19 +157,14 @@ public class GameIngester
                     processedEvents, gameShifts, goalieIds, homeTeamId, awayTeamId);
             }
 
+            // Build the lookup once; repeatedly scanning all events made this phase quadratic.
+            var eventsByOriginalIndex = processedEvents.ToDictionary(e => e.OriginalEventIdx);
+
             // Update possessions with real event IDs
             foreach (var poss in allPossessions)
             {
-                var startPe = processedEvents.FirstOrDefault(e => e.OriginalEventIdx == poss.StartEventOriginalIdx);
-                var endPe = processedEvents.FirstOrDefault(e => e.OriginalEventIdx == poss.EndEventOriginalIdx);
-
-                if (startPe != null)
-                    poss.StartEventId = startPe.EventId;
-                if (endPe != null)
-                    poss.EndEventId = endPe.EventId;
-
-                if (startPe != null && endPe != null)
-                    poss.DurationSeconds = ComputeDuration(startPe, endPe);
+                poss.StartEventId = eventsByOriginalIndex[poss.StartEventOriginalIdx].EventId;
+                poss.EndEventId = eventsByOriginalIndex[poss.EndEventOriginalIdx].EventId;
             }
 
             await _dbManager.InsertPossessionsAsync(conn, transaction, allPossessions);
@@ -176,13 +172,13 @@ public class GameIngester
             // Update shot possession IDs and event IDs
             foreach (var shot in shots)
             {
-                var pe = processedEvents.FirstOrDefault(e => e.OriginalEventIdx == shot.OriginalEventIdx);
-                if (pe != null) shot.EventId = pe.EventId;
-
-                var containingPossession = allPossessions
-                    .FirstOrDefault(p => shot.EventId >= p.StartEventId &&
-                                         shot.EventId <= p.EndEventId &&
-                                         p.TeamId == shot.ShooterTeamId);
+                var shotEvent = eventsByOriginalIndex[shot.OriginalEventIdx];
+                shot.EventId = shotEvent.EventId;
+                // Serial IDs identify rows, not the order of play. Reject ambiguous links.
+                var containingPossession = allPossessions.SingleOrDefault(p =>
+                    p.TeamId == shot.ShooterTeamId && p.Strength == shotEvent.Strength &&
+                    p.StartEventOriginalIdx <= shot.OriginalEventIdx &&
+                    p.EndEventOriginalIdx >= shot.OriginalEventIdx);
                 if (containingPossession != null)
                 {
                     shot.PossessionId = containingPossession.PossessionId;
@@ -194,8 +190,10 @@ public class GameIngester
             // Backfill event_id on eventPlayers
             foreach (var ep in eventPlayers)
             {
-                var pe = processedEvents.FirstOrDefault(e => e.OriginalEventIdx == ep.OriginalEventIdx);
-                if (pe != null) ep.EventId = pe.EventId;
+                if (eventsByOriginalIndex.TryGetValue(ep.OriginalEventIdx, out var playerEvent))
+                {
+                    ep.EventId = playerEvent.EventId;
+                }
             }
 
             await _dbManager.InsertEventPlayersAsync(conn, eventPlayers);
@@ -328,7 +326,7 @@ public class GameIngester
         if (eventTeamId == awayTeamId) return awaySkaters < homeSkaters ? "SH" : "PP";
         return null;
     }
-    private (List<ProcessedEvent> events, List<Shot> shots, List<EventPlayer> eventPlayers)
+    internal (List<ProcessedEvent> events, List<Shot> shots, List<EventPlayer> eventPlayers)
         ProcessEvents(
             List<NhlPlay> plays,
             int gameId,
@@ -341,7 +339,6 @@ public class GameIngester
         var eventPlayers = new List<EventPlayer>();
         int apiZoneCount = 0;
         int derivedZoneCount = 0;
-        int fallbackZoneCount = 0;
         int missingZoneCount = 0;
 
 
@@ -354,46 +351,17 @@ public class GameIngester
             var strength = play.StrengthCode;
             var eventTeamId = ResolveEventTeamId(eventType, play, playerTeamLookup, homeTeamId, awayTeamId);
 
-            // Normalize coordinates
-            bool isHomeEvent = eventTeamId == homeTeamId;
-            CoordinateNormalizer.Normalize(
-                play.XCoord, play.YCoord,
-                period, isHomeEvent,
+            CoordinateNormalizer.Normalize(play.XCoord, play.YCoord, play.HomeTeamDefendingSide,
                 out int? xNorm, out int? yNorm);
-
-            // Prefer coordinate-derived zones when possible. NHL zoneCode can be
-            // blocker-relative for blocked shots, which pollutes possession logic.
-            string zone = xNorm != null && eventTeamId != null
-                ? CoordinateNormalizer.DetermineZone(xNorm, eventTeamId, homeTeamId)
-                : play.ZoneCode;
-
-            // Normalize zone codes: NHL API sometimes returns "O"/"D"/"N" instead of "OZ"/"DZ"/"NZ"
-            zone = zone?.ToUpperInvariant() switch
-            {
-                "O" => "OZ",
-                "D" => "DZ",
-                "N" => "NZ",
-                _ => zone ?? "NZ"
-            };
-
-            // If zone is still empty after API + coordinate determination, use x_norm alone
-            if (string.IsNullOrEmpty(zone) && xNorm != null)
-            {
-                zone = CoordinateNormalizer.DetermineZoneFromX(xNorm);
-            }
-            else if (string.IsNullOrEmpty(zone))
-            {
-                zone = "NZ"; // last resort default
-            }
-
-            if (!string.IsNullOrEmpty(play.ZoneCode))
-                apiZoneCount++;
-            else if (xNorm != null && !string.IsNullOrEmpty(zone))
+            var zone = CoordinateNormalizer.DetermineZone(xNorm, eventTeamId, homeTeamId);
+            if (zone != null)
                 derivedZoneCount++;
-            else if (!string.IsNullOrEmpty(zone))
-                fallbackZoneCount++;
             else
-                missingZoneCount++;
+            {
+                zone = CoordinateNormalizer.FeedZone(play.ZoneCode, play.TeamId, eventTeamId);
+                if (zone != null) apiZoneCount++;
+                else missingZoneCount++;
+            }
 
             // Parse skater counts from situation code
             (int homeSkaters, int awaySkaters) = ParseSkatersFromSituationCode(play.SituationCode);
@@ -467,8 +435,8 @@ public class GameIngester
                 AddPlayerIfNotNull(eventPlayers, play.Details.Assist2PlayerId, eventTeamId, homeTeamId, i, playerTeamLookup);
             }
         }
-        _logger.LogInformation("Game {GameId} zones: API={Api}, Derived={Derived}, Fallback={Fallback}, Missing={Missing}",
-        gameId, apiZoneCount, derivedZoneCount, fallbackZoneCount, missingZoneCount);
+        _logger.LogInformation("Game {GameId} zones: API={Api}, Derived={Derived}, Missing={Missing}",
+        gameId, apiZoneCount, derivedZoneCount, missingZoneCount);
         return (events, shots, eventPlayers);
     }
 
@@ -593,14 +561,5 @@ public class GameIngester
         }
 
         return 0;
-    }
-
-    private static decimal ComputeDuration(ProcessedEvent start, ProcessedEvent end)
-    {
-        if (start.Period == end.Period)
-        {
-            return end.PeriodTimeSeconds - start.PeriodTimeSeconds;
-        }
-        return ((end.Period - start.Period) * 1200) + end.PeriodTimeSeconds - start.PeriodTimeSeconds;
     }
 }

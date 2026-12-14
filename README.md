@@ -1,18 +1,29 @@
-# NHL Penalty Kill Analytics
+# NHL Special Teams Scouting Lab · v3.0.0
 
-An end-to-end NHL penalty-kill analytics system: .NET ingestion, PostgreSQL
-storage, Python modeling, an ASP.NET API, and a React site built for readable
-hockey answers.
+[Open PK Lab](https://yuval-taubes.github.io/nhl-pk-analytics/) · [Guided demo](docs/demo.md) · [User guide](Frontend/USER-GUIDE.md) · [Release notes](CHANGELOG.md)
 
-**Live frontend:** https://yuval-taubes.github.io/nhl-pk-analytics/
+Where does Edmonton create danger on the power play? Where does Calgary allow it? Start with the **Danger map**, compare the two profiles in **Matchup**, then check their actual meetings in **Play explorer**. Overlap tells you where to look. It does not predict that a particular play will work.
 
-The current 2.0 version combines NHL play-by-play, NHL shiftcharts, and
-MoneyPuck shot quality. It focuses on why penalty kills break down: puck
-movement before the shot, rebounds, failed recoveries after blocks, goalie
-control, sustained pressure as shifts age, and season-by-season player profiles.
-The preview site centers that work in a Special Teams Scouting Lab: PP attack
-tendencies, PK leak profiles, a tactical matchup board, generated scouting
-briefs, and player passports with explicit sample and trust caveats.
+## Which data am I looking at?
+
+| View | Evidence | How to read it |
+| --- | --- | --- |
+| [Danger map](https://yuval-taubes.github.io/nhl-pk-analytics/#/), Players, Plays and What if | 81,172 [MoneyPuck](https://moneypuck.com/data.htm) unblocked offensive-zone attempts at 5-on-4 with both goalies in | Regular seasons 2021–22 through **Dec 11, 2026**. Starts on the last complete season, 2025–26. A shot location is not a player track. |
+| [Matchup](https://yuval-taubes.github.io/nhl-pk-analytics/#/matchup) and Trends | Shot profiles plus an NHL game ledger | Separate 5-on-4 maps from all-strength power-play opportunities in the forecast. 2026–27 is partial. |
+| More → [Scouting reports](https://yuval-taubes.github.io/nhl-pk-analytics/#/scouting) and Models | Historical dashboard snapshot or local API | The MoneyPuck **v2** model and API names are intentional. Their samples differ from the lab. |
+| [Tactical replay](docs/tactical_replay.md) | Local, separately supplied goal sequences | Research only. Neither GitHub Pages nor the portable app includes tracking data. Goals alone cannot measure PK effectiveness. |
+
+## Run the lab without a database
+
+Use Node.js 22.13+ and npm. From a fresh checkout:
+
+```sh
+cd Frontend
+npm ci
+npm run dev
+```
+
+Open the URL Vite prints. Check **More** for the installed version. For an offline copy run `npm run build:portable` and open `dist/PK-Lab.html`. Videos still require internet. Continue below only to work on the data pipeline, models or API.
 
 ## What This Demonstrates
 
@@ -44,9 +55,9 @@ For a reviewer-friendly path through the project, see `docs/demo.md`,
 The goal is not to claim every hockey question is solved. It is to make the
 pipeline, strongest findings, and trust boundaries easy to inspect.
 
-## Validated Data Foundation
+## Historical database validation (separate from the six-season lab)
 
-The current PostgreSQL build contains `3,936` NHL games from 2022-23 through
+The validated PostgreSQL build contains `3,936` NHL games from 2022-23 through
 2024-25. Every game has play-by-play. The NHL shiftcharts endpoint provides
 usable shift rows for `3,879` games (`98.55%`), and all `3,879` have been
 backfilled into raw shifts, event-level on-ice players, and derived manpower.
@@ -76,7 +87,7 @@ See `docs/validation_status.md` for the trust ledger and
 ## Repository Layout
 
 ```text
-Data_ingestion/
+nhl-pk-analytics/
 |-- Analytics/              Python diagnostics and modeling
 |-- Frontend/               React/TypeScript analytics site
 |-- NhlPkApi/               ASP.NET API over analytics outputs
@@ -86,7 +97,7 @@ Data_ingestion/
 `-- .gitignore              Repo-level ignore rules
 ```
 
-## 2.0 Status
+## Pipeline and reports in v3
 
 Implemented:
 
@@ -111,22 +122,22 @@ Implemented:
   briefs, dynamic player passports, and secondary player/goalie discovery. The
   first-pass workflow now includes a compact current-read strip, actionable
   matchup example cards, and repo-local Playwright smoke QA.
-- GitHub Actions CI for .NET, frontend, and Python compile checks.
+- GitHub Actions CI for the .NET build, frontend lint/build and analytics checks.
 - GitHub Pages deployment for the interactive frontend.
 - Static real-data frontend snapshot at `Frontend/public/data/dashboard.json`.
   The export script writes the trimmed MoneyPuck v2 dashboard and refuses
-  snapshots over 1 MB so the GitHub Pages front page remains fast.
+  snapshots over 800 KiB so the GitHub Pages front page remains fast.
 
 Still in progress:
 
 - Replacing the selected offensive-zone possession table with a more complete puck-control representation; current PK-state coverage is only `14.04%`.
-- Deduping player-level analytics joins before model training.
+- Revalidating player-event joins whenever new player-level models are added.
 - Documenting signed coordinate orientation before side-specific rink claims.
 - Expanding tactical sequence mining and PK breakdown modeling.
 
 ## Architecture
 
-Data flow:
+The public lab reads versioned shot files and a schedule directly. The separate historical reporting path is:
 
 ```text
 NHL play-by-play + shiftcharts
@@ -148,18 +159,13 @@ writes `models_v2_run_*.json` files. The live API serves compact dashboard rows
 for each season and keeps full model output behind detail endpoints and local
 files. The older NHL API models remain as background context.
 
-Current local MoneyPuck data is expected outside Git under
-`D:\Hockey-data project` by default. The importer now prefers the full
-`shots_2007-2024` historical shot file, adds 2025 season aggregate skater,
-goalie, and team files when present, and can pick up a current-season shot file
-from `shots_2025\shots_2025.csv`. The current-season shot file is the missing
-piece for 2025-2026 heat maps and matchup models.
+Keep raw MoneyPuck CSVs outside Git. See the [import guide](Analytics/moneypuck/README.md) for the database and the [snapshot guide](Frontend/USER-GUIDE.md#refreshing-the-snapshot) for the public lab. Refreshing one does not update the other.
 
 ## Prerequisites
 
 - .NET 8 SDK
-- Python 3.10+
-- Node.js 20+ for the frontend
+- Python 3.11
+- Node.js 22.13+ for the frontend
 - PostgreSQL
 - Git Bash or PowerShell on Windows
 
@@ -168,7 +174,8 @@ The local database used by the current configuration is:
 ```text
 Database: nhl_pk_analytics
 Host: localhost
-User: postgres
+Ingestion user: nhl_pk_ingest
+Analytics user: nhl_pk_analytics
 ```
 
 Keep real credentials in local config only. The committed template is:
@@ -182,7 +189,7 @@ The Python analytics layer reads database settings from environment variables:
 ```powershell
 $env:NHL_DB_HOST = "localhost"
 $env:NHL_DB_NAME = "nhl_pk_analytics"
-$env:NHL_DB_USER = "postgres"
+$env:NHL_DB_USER = "nhl_pk_analytics"
 $env:NHL_DB_PASSWORD = "your_password"
 $env:NHL_DB_PORT = "5432"
 ```
@@ -192,7 +199,7 @@ From Git Bash:
 ```bash
 export NHL_DB_HOST=localhost
 export NHL_DB_NAME=nhl_pk_analytics
-export NHL_DB_USER=postgres
+export NHL_DB_USER=nhl_pk_analytics
 export NHL_DB_PASSWORD=your_password
 export NHL_DB_PORT=5432
 ```
@@ -207,7 +214,10 @@ From the repository root:
 Copy-Item .\NhlPkIngest\appsettings.template.json .\NhlPkIngest\appsettings.json
 ```
 
-Then edit `NhlPkIngest/appsettings.json` with your local PostgreSQL password.
+Then edit `NhlPkIngest/appsettings.json` with the local `nhl_pk_ingest`
+password. Follow `docs/database_security.md` to create separate migration,
+ingestion, and read-only analytics roles. The template skips schema
+initialization so routine ingestion does not need schema-owner privileges.
 
 `appsettings.json` is intentionally ignored by Git.
 
@@ -311,19 +321,21 @@ Generated reports and model artifacts are written to ignored local output folder
 Run these from `Frontend/`.
 
 ```powershell
-npm install
+npm ci
 npm run dev
 npm run build
 npm run lint
 npm run qa:scouting
 ```
 
-The frontend is React + TypeScript. It reads the dashboard data from
-`http://localhost:5080/api` by default. If the API is unavailable, it loads the
-committed real-data snapshot from `Frontend/public/data/dashboard.json`; only if
-both fail does it use the small built-in fallback sample. The snapshot is
+The React lab reads season shot files. The historical reports load
+`Frontend/public/data/dashboard.json`. During development they also check
+`http://localhost:5080/api` for live results. Static builds skip API calls unless
+`VITE_API_BASE_URL` is set at build time. If no source is available, the reports
+label the built-in sample. The dashboard snapshot is
 generated by `export-frontend-snapshot.ps1`, which calls the trimmed
-`/api/analytics/v2/dashboard` endpoint and enforces a 1 MB size ceiling.
+`/api/analytics/v2/dashboard` endpoint, canonicalizes the JSON, and enforces an
+800 KiB size ceiling.
 
 `npm run qa:scouting` expects the Vite dev server to be available at
 `http://127.0.0.1:5173/#/scouting`. It uses the local Playwright dependency and
@@ -337,8 +349,9 @@ Recent validation results showed:
 
 - Shot coordinates are within rink bounds.
 - Shot-distance validation warns about possible fixed-net orientation assumptions; treat that as a diagnostic warning, not proof that coordinates are unusable.
-- Forward forechecking joins currently inflate rows by about 3.1x, so player-level models need event-level deduping.
-- Defenseman gap-control joins currently inflate rows by about 2.0x, so deduping is recommended there too.
+- The old possession/player join patterns inflated Model 6 and 7 rows. Those
+  models are now direct, deduped event-participant profiles; the diagnostic is
+  retained to stop the unsafe join pattern from returning.
 - Shot suppression and net-front defense joins looked acceptable in the latest diagnostic run.
 - Possession validation should be rerun after re-ingesting with the latest strength-change possession boundary fix.
 
@@ -361,7 +374,8 @@ Core tables:
 - `possessions`
 - `shots`
 
-The ingestion app initializes the schema automatically on startup.
+Apply the schema with the migration role. Routine ingestion uses
+`SkipSchemaInitialization: true` and does not need schema-owner privileges.
 
 ## Development Notes
 
@@ -372,9 +386,7 @@ The ingestion app initializes the schema automatically on startup.
 
 ## Trust Gaps / Next Work
 
-- Address the nullable warning in `PossessionTracker`.
 - Re-ingest data after the possession-boundary fix, then rerun possession validation.
-- Add event-level deduping bases for forward forechecking and defenseman gap-control models.
 - Keep database credentials in local environment variables or ignored local config.
 - Keep `docs/coordinate_conventions.md` and `Analytics/reports/latest_manpower_context.md` current after ingestion changes.
 - Add deeper tests around possession splitting, shot possession linking, and xG backfill behavior.
@@ -382,25 +394,8 @@ The ingestion app initializes the schema automatically on startup.
 
 ## Roadmap
 
-Near term:
+1. **Check the footage.** Have a second reviewer independently mark release timing and defender movement on the Edmonton examples. Record disagreements before naming formations or breakdowns.
+2. **Verify links.** Rebuild possession boundaries and audit matches by game, team, period and clock. Keep unmatched goals visible in coverage counts.
+3. **Find a comparison group.** Acquire equivalent non-goal sequences before testing whether a defensive shape prevents chances. Keep goal-conditioned features out of predictive models.
 
-- Stabilize ingestion and possession tracking.
-- Validate PK possessions at scale.
-- Harden xG training and backfill.
-- Build reliable event-level tactical features.
-
-Medium term:
-
-- Add goal-against sequence mining.
-- Cluster recurring PK breakdown patterns.
-- Build model reports for entry denial, clear failures, shot suppression, and
-  net-front defense.
-- Expand special-teams matchup previews into exportable scouting-report
-  workflows.
-- Expand the API layer beyond latest-run JSON into filterable database-backed reports.
-
-Long term:
-
-- Expand the web app for team, player, and tactical review.
-- Support manual tactical labels from video review.
-- Add richer causal and sequence modeling once the base data is stable.
+See [code lineage](docs/code_lineage.md) for ownership across the original pipeline, historical reports and the v3 lab.

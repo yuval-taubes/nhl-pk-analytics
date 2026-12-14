@@ -1,0 +1,217 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { readFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+
+const url = process.argv[2]
+  ? pathToFileURL(process.argv[2]).href
+  : process.env.QA_BASE_URL ?? 'http://127.0.0.1:5173/'
+const { rows } = JSON.parse(await readFile('public/data/plays-2025.json', 'utf8'))
+assert.equal(rows.length, 14932)
+assert.equal(new Set(rows.map((r) => r[0])).size, rows.length)
+assert.equal(rows.filter((r) => r[6] === 'GOAL').length, 1437)
+const browser = await chromium.launch({ channel: process.env.QA_BROWSER_CHANNEL ?? 'msedge' })
+try {
+  const page = await browser.newPage({ viewport: { width: 1487, height: 1058 }, reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('ERR_CONNECTION_REFUSED'))
+      errors.push(message.text())
+  })
+  if (url.startsWith('file:')) {
+    page.on('request', (req) => {
+      if (/^https?:/.test(req.url())) errors.push(req.url())
+    })
+    await page.context().setOffline(true)
+  }
+  page.setDefaultTimeout(6500)
+  const el = (s) => page.locator(s)
+  const field = (name) => page.getByLabel(name, { exact: true })
+  const button = (name) => page.getByRole('button', { name, exact: true }).click()
+  const go = async (name) => {
+    await page.getByRole('link', { name, exact: true }).click()
+    await page.getByRole('heading', { name, exact: true }).waitFor()
+  }
+  async function fits() {
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+  }
+  const count = async (expected) => assert.equal(await el('.play-list h2').textContent(), expected)
+  await page.goto(url)
+  await el('canvas').waitFor()
+  assert.deepEqual(await el('.ice-info dd').allTextContents(), ['4,279', '604', '695.8'])
+  assert.match(await el('.ice-info p').first().innerText(), /28.7%.*48.1%/)
+  assert.match(await el('.scout-read p').innerText(), /16.3%.*9.7%.*195 of 604 goals/)
+  await el('.read-links button').filter({ hasText: 'tips or deflections' }).click()
+  await count('1,446 plays')
+  assert.match(await el('.play-totals').innerText(), /^169 goals/)
+  await go('Danger map')
+  await button('Reset')
+  await button('How to read the rink')
+  await el('dialog[open]').waitFor()
+  await page.keyboard.press('Escape')
+  const canvas = el('canvas')
+  const pixels = () => canvas.evaluate((el) => el.toDataURL())
+  const start = await pixels()
+  const bounds = await canvas.boundingBox()
+  const x = bounds.x + bounds.width * 0.5,
+    y = bounds.y + bounds.height * 0.5
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 120, y, { steps: 4 })
+  await page.mouse.up()
+  await page.waitForFunction(() => document.querySelector('canvas').width > 0)
+  assert.ok(start !== (await pixels()))
+  await button('Reset')
+  await page.waitForFunction((snapshot) => document.querySelector('canvas').toDataURL() === snapshot, start)
+  await button('2D')
+  await page.waitForFunction((snapshot) => document.querySelector('canvas').toDataURL() !== snapshot, start)
+  await page.mouse.click(x, y)
+  await el('.ice-tip').waitFor()
+  assert.equal(await el('.ice-info h2').innerText(), 'High slot')
+  await button('Reset')
+  await button('3D')
+  const teams = await el('[aria-label=Team] option').allTextContents()
+  assert.equal(teams.length, 33)
+  for (const [i, mode] of [
+    [2, 'Penalty kill'],
+    [1, 'Power play'],
+  ]) {
+    await button(mode)
+    for (const t of teams.slice(1)) {
+      assert.match(t, /^[A-Z]{2,3}$/)
+      await field('Team').selectOption(t)
+      assert.ok(
+        (await el('.ice-sub').textContent()).includes(rows.filter((r) => r[i] === t).length + ' attempts'),
+        t
+      )
+    }
+  }
+  await field('Team').selectOption('WPG')
+  assert.equal(await el('.ice-info dd').first().textContent(), '136')
+  assert.match(await el('.scout-read p').innerText(), /16.9%.*9.6%/)
+  await el('.read-links button').filter({ hasText: 'Gabriel Vilardi' }).click()
+  await count('40 plays')
+  assert.equal(await field('Search shooter').inputValue(), 'Gabriel Vilardi')
+  assert.match(await el('.play-totals').innerText(), /^10 goals/)
+  await go('Danger map')
+  await button('45 rebounds')
+  await count('45 plays')
+  assert.equal(await field('Shot pattern').inputValue(), 'rebound')
+  await field('Outcome').selectOption('GOAL')
+  await count('6 plays')
+  await go('Danger map')
+  await button('Shot volume')
+  assert.equal(await el('.ice-zones [aria-pressed=true] strong').textContent(), '31.3%')
+  await button('Expected goals')
+  await el('.ice-zones button').filter({ hasText: 'High slot' }).click()
+  await button('Explore plays')
+  assert.equal(await field('Area').inputValue(), '1')
+  await button('Clear filters')
+  await count('435 plays')
+  await button('Next page')
+  await button('Previous page')
+  await button('Next play')
+  assert.equal(await el('.play-inspector .play-pages span').innerText(), '2 of 435')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await el('.play-inspector .play-pages span').innerText(), '1 of 435')
+  await el('button.play-line').last().click()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await el('.play-inspector .play-pages span').innerText(), '9 of 435')
+  await button('Previous play')
+  assert.equal(await el('button.play-line').last().getAttribute('aria-pressed'), 'true')
+  await el('button.play-line').nth(1).click()
+  assert.equal(
+    await el('.play-inspector h2').textContent(),
+    await el('button.play-line .play-person strong').nth(1).textContent()
+  )
+  await el('.play-events button').first().click()
+  assert.equal(await el('.play-events button').first().getAttribute('aria-pressed'), 'true')
+  await el('.play-events button').last().click()
+  await field('Search shooter').fill('xxxxxx')
+  await page.getByText(/No matching plays/).waitFor()
+  await button('Clear filters')
+  await go('Matchup')
+  await field('PK team').selectOption('WPG')
+  assert.notEqual(await field('PP team').inputValue(), 'WPG')
+  await field('PK team').selectOption('VGK')
+  await field('PP team').selectOption('WPG')
+  await button('Swap teams')
+  assert.equal(await field('PP team').inputValue(), 'VGK')
+  assert.equal(await field('PK team').inputValue(), 'WPG')
+  await button('Swap teams')
+  await el('.read-sample button').click()
+  await count('3 plays')
+  assert.equal(await field('Shot pattern').inputValue(), 'tip')
+  assert.equal(await field('Game scope').inputValue(), 'h2h')
+  assert.match(await el('.play-totals').innerText(), /^1 goal · 2 games/)
+  await el('.play-return button').click()
+  await el('.scout-read').waitFor()
+  assert.equal(await el('.ice-info h2').innerText(), 'Net front')
+  await field('PP team').selectOption('EDM')
+  await el('.read-links a').click()
+  assert.equal(await el('#pp-team-select').inputValue(), 'EDM')
+  assert.equal(await el('#pk-team-select').inputValue(), 'VGK')
+  await el('#pp-team-select').selectOption('WPG')
+  await el('.report-return').click()
+  assert.equal(await field('PP team').inputValue(), 'WPG')
+  await button('Head-to-head · 4 plays here')
+  await count('4 plays')
+  await field('Area').selectOption('-1')
+  await count('14 plays')
+  await go('Matchup')
+  await go('Play explorer')
+  await field('Game scope').selectOption('h2h')
+  await count('14 plays')
+  await el('button.play-line').filter({ hasText: '12:34' }).click()
+  await page.getByText(/Full rink/).waitFor()
+  await el('.play-events button').first().click()
+  await el('.play-events button').last().click()
+  await field('Order plays').selectOption('danger')
+  assert.equal(await el('.play-stats strong').first().innerText(), '48.1%')
+  await field('Outcome').selectOption('GOAL')
+  await count('1 play')
+  for (const width of [1280, 940, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width > 900 ? 720 : 844 })
+    await fits()
+    await go('Danger map')
+    await fits()
+    await go('Matchup')
+    await fits()
+    await button('VGK PK plays')
+    if (width <= 620) {
+      const toggle = el('.filter-toggle')
+      await toggle.waitFor()
+      assert.equal(await field('Game scope').isVisible(), false)
+      await toggle.click()
+      assert.equal(await field('Game scope').isVisible(), true)
+    }
+    assert.equal(await field('Game scope').inputValue(), 'pk')
+    assert.equal(await field('Area').inputValue(), '0')
+    await fits()
+  }
+  await button('Single team')
+  assert.equal(await field('Team').inputValue(), 'VGK')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await el('.lab-inner summary').click()
+  assert.equal(await el('.lab-release').textContent(), 'PK Lab v3.0.0')
+  await page.getByRole('link', { name: 'Scouting reports', exact: true }).click()
+  await el('.pattern-board').waitFor()
+  await el('.lab-inner summary').click()
+  await page.getByRole('link', { name: 'Models', exact: true }).click()
+  await el('.model-index').waitFor()
+  if (await el('.v2-model-index').count()) {
+    await el('.model-index a[href="#/models/3"]').click()
+    await el('.archive-note').waitFor()
+    assert.equal(await el('.clearance-graphic').count(), 0)
+    await page.getByRole('link', { name: 'See current models' }).click()
+    await el('.v2-model-index').waitFor()
+  }
+  await go('Danger map')
+  assert.deepEqual(errors, [])
+  console.log(
+    'PK Lab passed: league totals, 64 team profiles, camera, zones, matchup, 14 head-to-head plays, filters, mobile and reports.'
+  )
+} finally {
+  await browser.close()
+}

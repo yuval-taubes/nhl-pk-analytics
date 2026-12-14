@@ -1,7 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import './base.css'
+import App from './lab/Shell'
+import './lab/lab.css'
+import './lab/explorer.css'
+import './lab/scouting.css'
+import './lab/tools.css'
+import './lab/history.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,0 +1,258 @@
+.scout-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(#111f30, #091420);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.scout-column > .ice-panel {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  padding-top: 1.08em;
+}
+.scout-column .ice-stage {
+  min-height: clamp(320px, calc(100svh - 26vw - 210px), 42vw);
+}
+.scout-read {
+  padding: 1.2em 1.4em 1em;
+  border-bottom: 1px solid #34495e;
+}
+.scout-read h2 {
+  font-size: 1.36em;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+}
+.scout-read p {
+  margin: 0.4em 0 0;
+  color: #cbd9e8;
+  font-size: 1em;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.scout-read p strong {
+  color: #fff;
+}
+.read-sample {
+  margin-top: 0.5em;
+  font-size: 0.92em;
+  color: var(--steel);
+}
+.read-sample strong {
+  color: #fff;
+  margin-right: 0.5em;
+}
+.read-links span {
+  font-size: 0.86em;
+  color: var(--steel);
+}
+.ice-lab .read-sample button {
+  color: #a0cfff;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-left: 1em;
+}
+.read-sample button:hover {
+  text-decoration: underline;
+}
+.read-sample svg {
+  width: 15px;
+  height: 15px;
+}
+.read-links a:last-child {
+  margin-left: auto;
+}
+.lab-matchup .read-links {
+  gap: 0.4em 0.85em;
+}
+.read-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em 1.24em;
+  margin-top: 0.8em;
+}
+.read-links button,
+.read-links a,
+.play-return button,
+.report-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  text-align: left;
+  font-weight: 600;
+}
+.ice-lab .read-links button,
+.read-links a,
+.ice-lab .play-return button,
+.report-return {
+  color: var(--mint);
+  font-size: 0.9em;
+}
+.read-links svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.read-links a,
+.report-return {
+  color: #a0cfff;
+}
+.read-links :is(a, button):hover,
+.play-return button:hover,
+.report-return:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.report-return {
+  display: flex;
+  margin-top: 0.65em;
+}
+.ice-info dt {
+  font-size: 0.84em;
+}
+.ice-info dl div + div {
+  padding-left: 0.95em;
+}
+.ice-info dl {
+  grid-template-columns: 0.95fr 1fr 1.2fr;
+}
+.lab-matchup .ice-note {
+  max-width: 90ch;
+}
+.play-stats .zone-average {
+  color: #a0cfff;
+  font-size: 0.8em;
+}
+.play-return {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1em var(--pad);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.play-return .play-caption {
+  margin: 0;
+}
+.play-list .play-totals {
+  color: #bbcbdf;
+  font-size: 0.86em;
+}
+.play-filters select[aria-label='Shot pattern'] {
+  flex-basis: 215px;
+}
+@media (min-width: 1101px) {
+  .play-filters {
+    font-size: clamp(14px, 1.05vw, 17px);
+    gap: 0.8em;
+  }
+  .play-filters select {
+    padding-left: 0.8em;
+    padding-right: 2.1em;
+    background-position: right 0.5em center;
+  }
+  .play-filters .play-clear {
+    padding: 0 0.6em;
+  }
+}
+@media (min-width: 621px) and (max-width: 1250px) {
+  .play-filters:has([aria-label='Game scope']) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .play-filters:has([aria-label='Game scope']) .play-search {
+    grid-column: span 2;
+  }
+  .play-filters:not(:has([aria-label='Game scope'])) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .play-filters:not(:has([aria-label='Game scope'])) .play-search {
+    grid-column: auto;
+  }
+}
+@media (min-width: 921px) and (max-height: 900px) {
+  .scout-read {
+    padding: 14px 17px;
+  }
+  .scout-column .ice-stage {
+    min-height: clamp(250px, calc(100svh - 454px), 41vw);
+  }
+  .scout-column > .ice-panel {
+    padding-top: 12px;
+  }
+  .scout-read h2 {
+    font-size: 1.3em;
+  }
+  .scout-read p {
+    font-size: 0.96em;
+  }
+  .read-links {
+    margin-top: 0.55em;
+  }
+  .play-return {
+    margin-block: 0.65em;
+  }
+}
+@media (max-width: 920px) {
+  .read-links a:last-child {
+    margin-left: 0;
+  }
+  .ice-lab .read-sample button {
+    margin-left: 0;
+    display: flex;
+    min-height: 32px;
+  }
+  .scout-column .ice-stage {
+    min-height: 0;
+    aspect-ratio: 1.35;
+  }
+  .scout-read {
+    padding: 1em;
+  }
+  .read-links {
+    gap: 0.3em 1em;
+  }
+  .read-links button,
+  .read-links a {
+    min-height: 32px;
+  }
+}
+@media (min-width: 621px) and (max-width: 825px) {
+  .play-filters:has([aria-label='Game scope']) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .play-filters:has([aria-label='Game scope']) .play-search {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 620px) {
+  .play-filters:not(:has([aria-label='Game scope'])) .play-clear,
+  .play-filters .play-clear {
+    grid-column: 1/-1;
+    min-height: 34px;
+  }
+  .play-filters select[aria-label='Shot pattern'] {
+    font-size: 12px;
+  }
+  .play-stats .zone-average {
+    font-size: 10px;
+  }
+  .play-return {
+    margin-block: 0.75em;
+  }
+  .play-return button {
+    min-height: 32px;
+  }
+  .ice-info dl div + div {
+    padding-left: 0.55em;
+  }
+  .play-list .play-totals {
+    font-size: 0.8em;
+  }
+}

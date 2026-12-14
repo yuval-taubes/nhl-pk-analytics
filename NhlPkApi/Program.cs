@@ -1,22 +1,30 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var localFrontendOrigins = new[]
+{
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+};
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy(
         "Frontend",
         policy => policy
-            .WithOrigins(
-                "http://localhost:5173",
-                "http://localhost:5174",
-                "http://127.0.0.1:5173",
-                "http://127.0.0.1:5174")
+            .WithOrigins(localFrontendOrigins.Concat(configuredOrigins).Distinct().ToArray())
             .AllowAnyHeader()
-            .AllowAnyMethod());
+            .WithMethods("GET"));
 });
+
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -25,6 +33,20 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+app.UseResponseCompression();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+    if (context.Request.Path.StartsWithSegments("/api/analytics"))
+    {
+        context.Response.Headers.CacheControl = "public, max-age=60";
+    }
+
+    await next();
+});
 app.UseCors("Frontend");
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok", service = "NHL PK API" }));
@@ -350,35 +372,36 @@ app.MapGet("/api/analytics/v2/dashboard", (IConfiguration config, IWebHostEnviro
         },
         movementRows = movement?["bucket_summary"] ?? new JsonArray(),
         aftershockTeams = TakeArray(aftershock?["highest_aftershock_teams"], 8),
-        goalieControl = TakeTopPerSeason(goalie?["goalies"], "control_score", descending: true, count: 4),
-        reboundLeakWatch = TakeTopPerSeason(goalie?["goalies"], "rebounds_allowed_above_expected_per100", descending: true, count: 4),
+        goalieControl = TakeTopPerSeason(goalie?["goalies"], "control_score", descending: true, latestSeasonCount: 4, historySeasonCount: 1),
+        reboundLeakWatch = TakeTopPerSeason(goalie?["goalies"], "rebounds_allowed_above_expected_per100", descending: true, latestSeasonCount: 4, historySeasonCount: 1),
         fatigueRows = fatigue?["defending_average_toi"] ?? new JsonArray(),
         penaltyTimingRows = fatigue?["penalty_elapsed"] ?? new JsonArray(),
-        twoWayLeaders = TakeTopPerSeason(twoWay?["players"], "two_way_net_xg_per60", descending: true, count: 6),
+        twoWayLeaders = TakeTopPerSeason(twoWay?["players"], "two_way_net_xg_per60", descending: true, latestSeasonCount: 6, historySeasonCount: 2),
         offenseWithoutLeakage = TakeTopPerSeason(
             twoWay?["players"],
             "two_way_net_xg_per60",
             descending: true,
-            count: 6,
+            latestSeasonCount: 6,
+            historySeasonCount: 2,
             predicate: player => NumberValue(player?["offense_percentile"]) >= 70 && NumberValue(player?["defense_percentile"]) >= 45),
-        trustedPkImpact = TakeTopPerSeason(bayesian?["trusted_pk_impact"], "true_talent_pk_impact_per60", descending: true, count: 6),
-        highUpsideNoisy = TakeTopPerSeason(bayesian?["high_upside_noisy"], "true_talent_pk_impact_per60", descending: true, count: 6),
-        playerSimilarityGroups = TakeTopPerSeason(bayesian?["similarity_groups"], "true_talent_pk_impact_per60", descending: true, count: 3),
+        trustedPkImpact = TakeTopPerSeason(bayesian?["trusted_pk_impact"], "true_talent_pk_impact_per60", descending: true, latestSeasonCount: 6, historySeasonCount: 2),
+        highUpsideNoisy = TakeTopPerSeason(bayesian?["high_upside_noisy"], "true_talent_pk_impact_per60", descending: true, latestSeasonCount: 6, historySeasonCount: 2),
+        playerSimilarityGroups = TakeTopPerSeason(bayesian?["similarity_groups"], "true_talent_pk_impact_per60", descending: true, latestSeasonCount: 3, historySeasonCount: 1),
         playerTagProfiles = TakePlayerTagProfiles(
             playerTags?["player_profiles"],
             matchups?["team_shot_maps"],
-            latestSeasonTeams: 16,
-            historySeasonTeams: 4,
+            latestSeasonTeams: 32,
+            historySeasonTeams: 2,
             profilesPerTeam: 1),
         playerTagDictionary = playerTags?["tag_dictionary"] ?? new JsonArray(),
         scoutingSeasons = BuildSeasonArray(twoWay?["seasons"], goalie?["seasons"], bayesian?["seasons"], playerTags?["seasons"]),
         rushSetSummary = rushSet?["summary"] ?? new JsonArray(),
         leagueAttackTypes = TakeLatestSeasonTop(matchups?["league_attack_types"], "xg", descending: true, count: 8),
-        ppAttackProfiles = TakeTeamProfilesPerSeason(matchups?["pp_attack_profiles"], "style_score", teamsPerSeason: 6, rowsPerTeam: 3),
+        ppAttackProfiles = TakeTeamProfilesPerSeason(matchups?["pp_attack_profiles"], "style_score", latestSeasonTeams: 6, historySeasonTeams: 2, latestRowsPerTeam: 3, historyRowsPerTeam: 1),
         pkLeakProfiles = TakeLatestSeasonTop(matchups?["pk_leak_profiles"], "style_score", descending: true, count: 24),
         matchupCards = TakeArray(matchups?["matchup_cards"], 24),
         leaguePkDangerHeatmap = TakeArray(matchups?["league_pk_danger_heatmap"], 50),
-        teamShotMaps = TakeTeamShotMaps(matchups?["team_shot_maps"], latestSeasonTeams: 16, historySeasonTeams: 4, latestRowsPerTeamProfile: 7, historyRowsPerTeamProfile: 4),
+        teamShotMaps = TakeTeamShotMaps(matchups?["team_shot_maps"], latestSeasonTeams: 32, historySeasonTeams: 2, latestRowsPerTeamProfile: 7, historyRowsPerTeamProfile: 2),
         modelCards = run["models"]?.AsObject()
             .Select(model => ToModelCard(model.Key, model.Value))
             .ToArray() ?? [],
@@ -411,7 +434,19 @@ static JsonNode? TryLoadAnalyticsReport(IWebHostEnvironment env, string fileName
         Path.Combine(env.ContentRootPath, "..", "Analytics", "reports", fileName),
     };
     var path = candidates.Select(Path.GetFullPath).FirstOrDefault(File.Exists);
-    return path is null ? null : JsonNode.Parse(File.ReadAllText(path));
+    if (path is null)
+    {
+        return null;
+    }
+
+    try
+    {
+        return JsonFileCache.Load(path);
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+    {
+        return null;
+    }
 }
 
 static (JsonNode? Run, string? Path, string? Error) TryLoadLatestV2Run(IConfiguration config, IWebHostEnvironment env)
@@ -438,11 +473,17 @@ static (JsonNode? Run, string? Path, string? Error) TryLoadLatestRunPattern(ICon
 
     if (latest is null)
     {
-        return (null, null, $"No combined analytics run files matching {filePattern} were found in {outputPath}.");
+        return (null, null, $"No combined analytics run files matching {filePattern} were found.");
     }
 
-    using var stream = latest.OpenRead();
-    return (JsonNode.Parse(stream), latest.FullName, null);
+    try
+    {
+        return (JsonFileCache.Load(latest.FullName), latest.FullName, null);
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+    {
+        return (null, null, "The latest analytics run exists but could not be read.");
+    }
 }
 
 static DateTime? RunTimestamp(FileInfo file)
@@ -546,7 +587,8 @@ static JsonArray TakeTopPerSeason(
     JsonNode? arrayNode,
     string sortProperty,
     bool descending,
-    int count,
+    int latestSeasonCount,
+    int historySeasonCount,
     Func<JsonNode?, bool>? predicate = null)
 {
     var output = new JsonArray();
@@ -559,14 +601,20 @@ static JsonArray TakeTopPerSeason(
     var rows = array
         .Where(item => predicate?.Invoke(item) ?? true)
         .GroupBy(item => IntValue(item?["season"]))
-        .Where(group => group.Key > 0);
+        .Where(group => group.Key > 0)
+        .OrderByDescending(group => group.Key)
+        .ToArray();
+    var latestSeason = rows.FirstOrDefault()?.Key;
 
-    foreach (var group in rows.OrderByDescending(group => group.Key))
+    foreach (var group in rows)
     {
         var sorted = descending
             ? group.OrderByDescending(item => NumberValue(item?[sortProperty]) ?? double.MinValue)
             : group.OrderBy(item => NumberValue(item?[sortProperty]) ?? double.MaxValue);
 
+        var count = latestSeason.HasValue && group.Key == latestSeason.Value
+            ? latestSeasonCount
+            : historySeasonCount;
         foreach (var item in sorted.Take(count))
         {
             output.Add(item?.DeepClone());
@@ -613,7 +661,13 @@ static JsonArray TakeLatestSeasonTop(
     return output;
 }
 
-static JsonArray TakeTeamProfilesPerSeason(JsonNode? arrayNode, string sortProperty, int teamsPerSeason, int rowsPerTeam)
+static JsonArray TakeTeamProfilesPerSeason(
+    JsonNode? arrayNode,
+    string sortProperty,
+    int latestSeasonTeams,
+    int historySeasonTeams,
+    int latestRowsPerTeam,
+    int historyRowsPerTeam)
 {
     var output = new JsonArray();
     var array = arrayNode?.AsArray();
@@ -624,10 +678,16 @@ static JsonArray TakeTeamProfilesPerSeason(JsonNode? arrayNode, string sortPrope
 
     var rows = array
         .Where(item => IntValue(item?["season"]) > 0 && !string.IsNullOrWhiteSpace(StringValue(item?["team"])))
-        .GroupBy(item => IntValue(item?["season"]));
+        .GroupBy(item => IntValue(item?["season"]))
+        .OrderByDescending(group => group.Key)
+        .ToArray();
+    var latestSeason = rows.FirstOrDefault()?.Key;
 
-    foreach (var seasonGroup in rows.OrderByDescending(group => group.Key))
+    foreach (var seasonGroup in rows)
     {
+        var isLatestSeason = latestSeason.HasValue && seasonGroup.Key == latestSeason.Value;
+        var teamsPerSeason = isLatestSeason ? latestSeasonTeams : historySeasonTeams;
+        var rowsPerTeam = isLatestSeason ? latestRowsPerTeam : historyRowsPerTeam;
         var teamGroups = seasonGroup
             .GroupBy(item => StringValue(item?["team"]))
             .Select(group => new
@@ -1071,4 +1131,34 @@ static string FormatSigned(double? value, string format)
     }
 
     return value.Value > 0 ? $"+{value.Value.ToString(format)}" : value.Value.ToString(format);
+}
+
+public partial class Program
+{
+}
+
+static class JsonFileCache
+{
+    private sealed record CacheEntry(DateTime LastWriteTimeUtc, long Length, JsonNode Value);
+
+    private static readonly ConcurrentDictionary<string, CacheEntry> Entries =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public static JsonNode Load(string path)
+    {
+        var file = new FileInfo(path);
+        file.Refresh();
+        if (Entries.TryGetValue(file.FullName, out var cached)
+            && cached.LastWriteTimeUtc == file.LastWriteTimeUtc
+            && cached.Length == file.Length)
+        {
+            return cached.Value;
+        }
+
+        using var stream = file.OpenRead();
+        var parsed = JsonNode.Parse(stream)
+            ?? throw new JsonException($"JSON file {file.Name} did not contain a root value.");
+        Entries[file.FullName] = new CacheEntry(file.LastWriteTimeUtc, file.Length, parsed);
+        return parsed;
+    }
 }

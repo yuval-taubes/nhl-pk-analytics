@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Run analytics Models 2-10."""
 
-import json
 import logging
 import os
-from datetime import datetime
 
+from artifact_io import write_json_atomic
 from db import DatabaseConnection
 from models.model2_pk_rush_commitment import PkRushCommitmentModel
 from models.model4_pk_forecheck_structure import PkForecheckStructureModel
@@ -17,6 +16,7 @@ from models.model8_forward_shot_suppression import ForwardShotSuppressionModel
 from models.model9_center_faceoff_value import CenterFaceoffValueModel
 from models.model10_net_front_defense import NetFrontDefenseModel
 from models.model_utils import ensure_player_scouting_table, json_safe
+from provenance import collect_run_provenance, utc_now
 
 
 logger = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ def main():
     os.makedirs("models/output", exist_ok=True)
     db = DatabaseConnection()
     db.connect()
-    started_at = datetime.now()
+    started_at = utc_now()
     results = {}
 
     try:
@@ -72,12 +72,12 @@ def main():
 
         payload = {
             "started_at": started_at.isoformat(),
-            "completed_at": datetime.now().isoformat(),
+            "completed_at": utc_now().isoformat(),
+            "provenance": collect_run_provenance(db),
             "models": results,
         }
-        path = f"models/output/models_2_10_run_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(json_safe(payload), f, indent=2)
+        path = f"models/output/models_2_10_run_{utc_now().strftime('%Y%m%d_%H%M%S')}.json"
+        write_json_atomic(path, json_safe(payload))
         logger.info("Combined Models 2-10 output: %s", path)
         return payload
     finally:

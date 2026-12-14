@@ -3,6 +3,7 @@
 Run from `Analytics/` after importing MoneyPuck tables:
 
 ```powershell
+$env:NHL_DB_USER = "nhl_pk_analytics"
 $env:NHL_DB_PASSWORD = "your_password"
 .\venv\Scripts\python.exe run_models_v2.py
 ```
@@ -12,6 +13,11 @@ The runner writes:
 ```text
 models/output/models_v2_run_YYYYMMDD_HHMMSS.json
 ```
+
+Combined run files are written atomically and carry UTC timestamps, Git
+revision, Python/runtime metadata, the dependency-lock hash, and the latest
+MoneyPuck import ledger. The empirical-Bayes player model also records a
+forward adjacent-season validation against the raw-impact baseline.
 
 Model files are split by responsibility:
 

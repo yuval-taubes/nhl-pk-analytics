@@ -54,6 +54,8 @@ class DatabaseConnection:
                 rows = cursor.fetchall()
             return pd.DataFrame(rows, columns=columns)
         except Exception as e:
+            if self.conn is not None:
+                self.conn.rollback()
             logger.error(f"Query failed: {e}")
             logger.debug(f"Query: {query[:200]}...")
             raise

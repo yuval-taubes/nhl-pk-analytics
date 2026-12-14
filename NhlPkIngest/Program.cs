@@ -166,15 +166,10 @@ class Program
 
         services.AddSingleton(configuration);
 
-        services.AddSingleton(sp =>
+        services.AddHttpClient<NhlApiClient>(client =>
         {
-            var client = new HttpClient
-            {
-                Timeout = TimeSpan.FromSeconds(30)
-            };
-            var config = sp.GetRequiredService<IConfiguration>();
-            var logger = sp.GetRequiredService<ILogger<NhlApiClient>>();
-            return new NhlApiClient(client, config, logger);
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("nhl-pk-analytics-ingest/1.0");
         });
 
         services.AddSingleton(sp =>
@@ -184,6 +179,6 @@ class Program
             return new DatabaseManager(connString, sp.GetRequiredService<ILogger<DatabaseManager>>());
         });
         services.AddSingleton<PossessionTracker>();
-        services.AddSingleton<GameIngester>();
+        services.AddTransient<GameIngester>();
     }
 }

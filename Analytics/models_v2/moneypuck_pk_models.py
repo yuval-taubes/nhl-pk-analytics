@@ -650,6 +650,57 @@ class BayesianPkPlayerEvaluationModel:
                 )
         return rows
 
+    @staticmethod
+    def temporal_backtest(summary):
+        """Test whether shrinkage predicts the same player's next season better than raw impact."""
+        if summary.empty:
+            return {"status": "insufficient_data", "matched_player_seasons": 0}
+
+        eligible = summary[summary["ice_time"] >= 600].copy()
+        eligible["next_season"] = eligible["season"].astype(int) + 10001
+        future = eligible[
+            ["player_id", "season", "raw_pk_impact_per60"]
+        ].rename(
+            columns={
+                "season": "future_season",
+                "raw_pk_impact_per60": "next_season_raw_impact_per60",
+            }
+        )
+        matched = eligible.merge(
+            future,
+            left_on=["player_id", "next_season"],
+            right_on=["player_id", "future_season"],
+            how="inner",
+        )
+        if len(matched) < 20:
+            return {"status": "insufficient_data", "matched_player_seasons": int(len(matched))}
+
+        target = matched["next_season_raw_impact_per60"].astype(float)
+        raw_error = (matched["raw_pk_impact_per60"].astype(float) - target).abs()
+        shrunk_error = (matched["true_talent_pk_impact_per60"].astype(float) - target).abs()
+        raw_mae = float(raw_error.mean())
+        shrunk_mae = float(shrunk_error.mean())
+        rank_correlation = float(
+            matched["true_talent_pk_impact_per60"].astype(float).rank().corr(target.rank())
+        )
+        interval_coverage = float(
+            (
+                (target >= matched["impact_lower_90"].astype(float))
+                & (target <= matched["impact_upper_90"].astype(float))
+            ).mean()
+        )
+        return {
+            "status": "complete",
+            "method": "rolling adjacent-season player holdout",
+            "matched_player_seasons": int(len(matched)),
+            "raw_impact_mae": raw_mae,
+            "shrunk_impact_mae": shrunk_mae,
+            "mae_improvement": raw_mae - shrunk_mae,
+            "shrunk_rank_correlation": rank_correlation,
+            "approximate_90_interval_coverage": interval_coverage,
+            "passes_raw_baseline": bool(shrunk_mae < raw_mae),
+        }
+
     def run(self):
         self.fetch_data()
         summary = self.add_empirical_bayes(self.player_seasons())
@@ -663,6 +714,7 @@ class BayesianPkPlayerEvaluationModel:
                 "trusted_pk_impact": records(trusted.sort_values(["season", "true_talent_pk_impact_per60"], ascending=[False, False])) if not trusted.empty else [],
                 "high_upside_noisy": records(upside.sort_values(["season", "true_talent_pk_impact_per60"], ascending=[False, False])) if not upside.empty else [],
                 "similarity_groups": self.build_similarity(summary),
+                "temporal_validation": self.temporal_backtest(summary),
                 "seasons": sorted([int(season) for season in summary["season"].dropna().unique()], reverse=True) if not summary.empty else [],
                 "sample": {
                     "skater_season_rows": int(len(self.data)),

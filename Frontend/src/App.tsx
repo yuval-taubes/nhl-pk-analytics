@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import './index.css'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { MatchupContext } from './lab/pair'
 import {
   ArrowRight,
   Activity,
   Database,
   Gauge,
   ListFilter,
-  Medal,
   Route,
   Sparkles,
   Target,
 } from 'lucide-react'
 
-import { apiGet } from './api/client'
 import {
-  fallbackDashboard,
   type AnalyticsDashboard,
   type AftershockTeam,
   type AttackProfileRow,
@@ -32,10 +31,27 @@ import {
   type TeamShotMapBin,
   type TwoWayLeader,
 } from './data/dashboard'
+import { useDashboard, type ApiState } from './hooks/useDashboard'
 
-type ApiState = 'loading' | 'live' | 'snapshot' | 'fallback'
-const SNAPSHOT_CACHE_KEY = 'moneypuck-v2-20260704-team-shot-map-tool'
 type RouteName = 'home' | 'models' | 'model' | 'scouting' | 'about' | 'honesty'
+
+const ACTIVE_NHL_TEAMS = [
+  'ANA', 'BOS', 'BUF', 'CAR', 'CBJ', 'CGY', 'CHI', 'COL',
+  'DAL', 'DET', 'EDM', 'FLA', 'LAK', 'MIN', 'MTL', 'NJD',
+  'NSH', 'NYI', 'NYR', 'OTT', 'PHI', 'PIT', 'SEA', 'SJS',
+  'STL', 'TBL', 'TOR', 'UTA', 'VAN', 'VGK', 'WPG', 'WSH',
+] as const
+
+const NHL_TEAM_NAMES: Record<string, string> = {
+  ANA: 'Anaheim Ducks', ARI: 'Arizona Coyotes', ATL: 'Atlanta Thrashers', BOS: 'Boston Bruins', BUF: 'Buffalo Sabres', CAR: 'Carolina Hurricanes',
+  CBJ: 'Columbus Blue Jackets', CGY: 'Calgary Flames', CHI: 'Chicago Blackhawks', COL: 'Colorado Avalanche',
+  DAL: 'Dallas Stars', DET: 'Detroit Red Wings', EDM: 'Edmonton Oilers', FLA: 'Florida Panthers',
+  LAK: 'Los Angeles Kings', MIN: 'Minnesota Wild', MTL: 'Montreal Canadiens', NJD: 'New Jersey Devils',
+  NSH: 'Nashville Predators', NYI: 'New York Islanders', NYR: 'New York Rangers', OTT: 'Ottawa Senators',
+  PHI: 'Philadelphia Flyers', PHX: 'Phoenix Coyotes', PIT: 'Pittsburgh Penguins', SEA: 'Seattle Kraken', SJS: 'San Jose Sharks',
+  STL: 'St. Louis Blues', TBL: 'Tampa Bay Lightning', TOR: 'Toronto Maple Leafs', UTA: 'Utah Mammoth',
+  VAN: 'Vancouver Canucks', VGK: 'Vegas Golden Knights', WPG: 'Winnipeg Jets', WSH: 'Washington Capitals',
+}
 
 type AppRoute = {
   name: RouteName
@@ -235,13 +251,6 @@ const modelOne = {
   caveat: 'This page is staged until Model 1 is shaped into the same API format as the other legacy pages.',
 }
 
-const navItems = [
-  ['Home', '#/'],
-  ['Models', '#/models'],
-  ['Scouting', '#/scouting'],
-  ['About', '#/about'],
-  ['Data Honesty', '#/data-honesty'],
-] as const
 
 const numberFormatter = new Intl.NumberFormat('en-US')
 
@@ -249,12 +258,17 @@ function currentRoute(): AppRoute {
   const hash = window.location.hash.replace(/^#\/?/, '')
   if (!hash) return { name: 'home' }
   if (hash === 'models') return { name: 'models' }
-  if (hash === 'scouting') return { name: 'scouting' }
+  if (['scouting','scouting-brief','matchup-lab','player-passports','discovery'].includes(hash)) return { name: 'scouting' }
   if (hash === 'about') return { name: 'about' }
   if (hash === 'data-honesty') return { name: 'honesty' }
 
-  const modelMatch = hash.match(/^models\/(\d+)/)
-  if (modelMatch) return { name: 'model', modelNumber: Number(modelMatch[1]) }
+  if (hash.startsWith('models/')) {
+    const modelNumber = Number(hash.match(/^models\/(\d+)$/)?.[1])
+    if (modelNumber === 1 || modelStories.some((story) => story.number === modelNumber)) {
+      return { name: 'model', modelNumber }
+    }
+    return { name: 'models' }
+  }
 
   return { name: 'home' }
 }
@@ -265,7 +279,7 @@ function useHashRoute() {
   useEffect(() => {
     const onHashChange = () => {
       setRoute(currentRoute())
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (window.location.hash.startsWith('#/')) window.scrollTo({ top: 0 })
     }
 
     window.addEventListener('hashchange', onHashChange)
@@ -309,11 +323,6 @@ function modelHref(modelNumber: number) {
   return `#/models/${modelNumber}`
 }
 
-function storyForModel(modelNumber?: number) {
-  if (modelNumber === 1) return null
-  return modelStories.find((story) => story.number === modelNumber) ?? modelStories[0]
-}
-
 function playerSample(player: PlayerLeader) {
   return player.defensive_events ?? player.tagged_events ?? player.faceoffs ?? player.blocked_shots ?? 0
 }
@@ -339,92 +348,39 @@ function slugLabel(value: string) {
 
 function App() {
   const route = useHashRoute()
-  const [dashboard, setDashboard] = useState<AnalyticsDashboard>(fallbackDashboard)
-  const [apiState, setApiState] = useState<ApiState>('loading')
-  const [apiError, setApiError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    apiGet<AnalyticsDashboard>('/analytics/v2/dashboard', { signal: controller.signal })
-      .catch(() => apiGet<AnalyticsDashboard>('/analytics/dashboard', { signal: controller.signal }))
-      .then((data) => {
-        setDashboard(data)
-        setApiState('live')
-        setApiError(null)
-      })
-      .catch(async (error: unknown) => {
-        if (controller.signal.aborted) return
-        try {
-          const snapshotUrl = new URL(`${import.meta.env.BASE_URL}data/dashboard.json`, window.location.href)
-          snapshotUrl.searchParams.set('v', SNAPSHOT_CACHE_KEY)
-          const snapshot = await fetch(snapshotUrl, {
-            cache: 'no-store',
-            headers: { Accept: 'application/json' },
-            signal: controller.signal,
-          })
-          if (!snapshot.ok) {
-            throw new Error(`Snapshot request failed: ${snapshot.status} ${snapshot.statusText}`)
-          }
-          setDashboard(await snapshot.json() as AnalyticsDashboard)
-          setApiState('snapshot')
-          setApiError(null)
-        } catch (snapshotError: unknown) {
-          if (controller.signal.aborted) return
-          setDashboard(fallbackDashboard)
-          setApiState('fallback')
-          setApiError(snapshotError instanceof Error ? snapshotError.message : error instanceof Error ? error.message : 'Unable to load analytics data')
-        }
-      })
-
-    return () => controller.abort()
-  }, [])
+  const { dashboard, apiState, apiError } = useDashboard()
 
   return (
     <div className="site-shell">
-      <SiteHeader apiState={apiState} route={route} />
       <main>
-        {route.name === 'home' && <HomePage dashboard={dashboard} apiState={apiState} apiError={apiError} />}
-        {route.name === 'models' && <ModelsPage dashboard={dashboard} apiState={apiState} />}
-        {route.name === 'model' && <ModelPage dashboard={dashboard} modelNumber={route.modelNumber ?? 2} />}
-        {route.name === 'scouting' && <ScoutingPage dashboard={dashboard} />}
-        {route.name === 'about' && <AboutPage dashboard={dashboard} />}
-        {route.name === 'honesty' && <DataHonestyPage dashboard={dashboard} />}
+        {apiState === 'fallback' && (
+          <p className="run-note" role="status">Sample data only. The published dashboard and live results are unavailable.</p>
+        )}
+        {!dashboard && <DashboardLoading />}
+        {dashboard && route.name === 'home' && <HomePage dashboard={dashboard} apiState={apiState} apiError={apiError} />}
+        {dashboard && route.name === 'models' && <ModelsPage dashboard={dashboard} apiState={apiState} />}
+        {dashboard && route.name === 'model' && <ModelPage dashboard={dashboard} modelNumber={route.modelNumber ?? 2} />}
+        {dashboard && route.name === 'scouting' && <ScoutingPage dashboard={dashboard} />}
+        {dashboard && route.name === 'about' && <AboutPage dashboard={dashboard} />}
+        {dashboard && route.name === 'honesty' && <DataHonestyPage dashboard={dashboard} />}
       </main>
       <SiteFooter />
     </div>
   )
 }
 
-function isActiveNav(route: AppRoute, href: string) {
-  if (href === '#/') return route.name === 'home'
-  if (href === '#/models') return route.name === 'models' || route.name === 'model'
-  if (href === '#/scouting') return route.name === 'scouting'
-  if (href === '#/about') return route.name === 'about'
-  if (href === '#/data-honesty') return route.name === 'honesty'
-  return false
-}
-
-function SiteHeader({ apiState, route }: { apiState: ApiState; route: AppRoute }) {
+function DashboardLoading() {
   return (
-    <header className="site-header">
-      <a className="brand-lockup" href="#/" aria-label="NHL PK Analytics home">
-        <span className="brand-mark" aria-hidden="true">
-          <span>P<span>K</span></span>
-        </span>
-        <span>NHL PK Analytics</span>
-      </a>
-      <nav className="site-nav" aria-label="Primary navigation">
-        {navItems.map(([label, href]) => (
-          <a className={isActiveNav(route, href) ? 'active' : undefined} href={href} key={href}>{label}</a>
-        ))}
-      </nav>
-      <div className={`api-pill api-pill-${apiState}`}>
-        {apiState === 'live' ? 'Live models' : apiState === 'snapshot' ? 'MoneyPuck v2 snapshot' : apiState === 'loading' ? 'Syncing' : 'API offline'}
+    <section className="dashboard-loading" aria-live="polite" aria-busy="true">
+      <span className="loading-pulse" aria-hidden="true" />
+      <div>
+        <strong>Loading the latest penalty-kill models</strong>
+        <p>Loading the latest available dashboard.</p>
       </div>
-    </header>
+    </section>
   )
 }
+
 
 function HomePage({
   dashboard,
@@ -435,8 +391,8 @@ function HomePage({
   apiState: ApiState
   apiError: string | null
 }) {
-  const faceoffMetric = dashboard.metrics.find((metric) => metric.label.includes('Faceoff'))
-  const forayMetric = dashboard.metrics.find((metric) => metric.label.includes('Forays'))
+  const metric = (name: string) => dashboard.metrics.find((item) => item.label === name)?.value
+  const current = dashboard.version === 'moneypuck_v2'
 
   return (
     <>
@@ -455,7 +411,10 @@ function HomePage({
             {apiError && <em>{apiError}</em>}
           </div>
         </div>
-        <RinkTraceHero faceoffValue={faceoffMetric?.value ?? '-0.027'} forayCount={forayMetric?.value ?? '1,224'} />
+        <RinkTraceHero
+          first={current ? 'PK shots against: ' + (metric('PK Shots Against') ?? '—') : 'DZ faceoff xGA saved: ' + (metric('DZ Faceoff xGA Saved') ?? '—')}
+          second={current ? 'Avg. rebound xG: ' + (metric('Rebound Avg xG') ?? '—') : 'Short-handed forays: ' + (metric('PK OZ Forays') ?? '—')}
+        />
       </section>
 
       <section className="story-grid">
@@ -898,7 +857,7 @@ function zoneIdForAttackType(value: string) {
   return zones[value] ?? 'low_slot'
 }
 
-function RinkTraceHero({ faceoffValue, forayCount }: { faceoffValue: string; forayCount: string }) {
+function RinkTraceHero({ first, second }: { first: string; second: string }) {
   return (
     <div className="rink-hero" aria-label="Animated rink trace model graphic">
       <svg viewBox="0 0 1000 520" role="img">
@@ -937,11 +896,11 @@ function RinkTraceHero({ faceoffValue, forayCount }: { faceoffValue: string; for
         </circle>
         <g className="rink-badge">
           <rect x="68" y="24" width="318" height="34" rx="12" />
-          <text x="86" y="46">DZ draw win: {faceoffValue} xGA next 20s</text>
+          <text x="86" y="46">{first}</text>
         </g>
         <g className="rink-badge right">
           <rect x="606" y="462" width="326" height="34" rx="12" />
-          <text x="624" y="484">Short-handed OZ touches: {forayCount}</text>
+          <text x="624" y="484">{second}</text>
         </g>
       </svg>
     </div>
@@ -972,8 +931,8 @@ function ModelsPage({ dashboard, apiState }: { dashboard: AnalyticsDashboard; ap
         <div className="v2-model-index" aria-label="Current MoneyPuck model suite">
           <div className="model-index-heading">
             <span>Current suite</span>
-            <h2>MoneyPuck v2 models</h2>
-            <p>These are the current project models. The older NHL API pages remain below for context.</p>
+            <h2>MoneyPuck v2 · {v2ModelStories.length} topics</h2>
+            <p>These summaries cover selected models. Older NHL play-by-play studies are archived below.</p>
           </div>
           {v2ModelStories.map((story) => (
             <article className="v2-model-index-row" key={story.title}>
@@ -1023,7 +982,8 @@ function ModelsPage({ dashboard, apiState }: { dashboard: AnalyticsDashboard; ap
 }
 
 function ModelPage({ dashboard, modelNumber }: { dashboard: AnalyticsDashboard; modelNumber: number }) {
-  const story = storyForModel(modelNumber)
+  const story = modelStories.find((item) => item.number === modelNumber)
+  const archived = dashboard.version === 'moneypuck_v2'
 
   if (modelNumber === 1 || !story) {
     return (
@@ -1063,8 +1023,18 @@ function ModelPage({ dashboard, modelNumber }: { dashboard: AnalyticsDashboard; 
           <p>{story.caveat}</p>
         </article>
         <div className="graphic-stack">
-          <ModelGraphic dashboard={dashboard} story={story} />
-          <ModelEvidence dashboard={dashboard} story={story} />
+          {archived ? (
+            <aside className="graphic-panel archive-note">
+              <h2>Archived NHL study</h2>
+              <p>These findings come from an earlier play-by-play analysis. The current MoneyPuck snapshot does not include the original chart data.</p>
+              <a className="secondary-link" href="#/models">See current models <ArrowRight size={16} /></a>
+            </aside>
+          ) : (
+            <>
+              <ModelGraphic dashboard={dashboard} story={story} />
+              {story.graphic !== 'clearance' && <ModelEvidence dashboard={dashboard} story={story} />}
+            </>
+          )}
         </div>
       </div>
       <ModelNavigation current={story.number} />
@@ -1136,8 +1106,8 @@ function ClearanceGraphic({ dashboard }: { dashboard: AnalyticsDashboard }) {
     <div className="graphic-panel clearance-graphic">
       <Target size={34} />
       <h2>OZ whistle expected value</h2>
-      <strong>{ozFaceoff?.value ?? '-0.024'}</strong>
-      <p>Forcing the offensive-zone faceoff looked worse than keeping play alive in the latest run.</p>
+      <strong>{ozFaceoff?.value ?? 'Not available'}</strong>
+      <p>Estimated value of an offensive-zone whistle in this study.</p>
     </div>
   )
 }
@@ -1419,7 +1389,7 @@ function V2ScoutingPage({ dashboard }: { dashboard: AnalyticsDashboard }) {
                   <strong>{row.name}</strong>
                   <em>{row.position} / {row.teams} / closer to zero is better on the PK</em>
                 </div>
-                <b>{formatSignedDecimal(row.two_way_net_xg_per60, 2)}</b>
+                <b>{formatSignedDecimal(row.two_way_net_xg_per60, 2)} xG/60</b>
               </div>
             ))}
           </article>
@@ -1441,9 +1411,9 @@ function V2ScoutingPage({ dashboard }: { dashboard: AnalyticsDashboard }) {
               <div className="leader-row" key={`goalie-${row.season}-${row.goalie}`}>
                 <div>
                   <strong>{row.goalie}</strong>
-                  <em>{numberFormatter.format(row.pk_shots_faced)} PK shots faced</em>
+                  <em>{numberFormatter.format(row.pk_shots_faced)} PK shots / control score {formatDecimal(row.control_score, 1)}</em>
                 </div>
-                <b>{formatDecimal(row.control_score, 1)}</b>
+                <b>{row.control_percentile != null ? `${row.control_percentile}th pct` : `${formatDecimal(row.control_score, 1)} score`}</b>
               </div>
             ))}
           </article>
@@ -1484,13 +1454,22 @@ function ScoutingLab({
 }) {
   const [mapMode, setMapMode] = useState<TacticalMapMode>('mismatch')
   const [selectedZoneId, setSelectedZoneId] = useState<string | undefined>()
-  const ppTeamOptions = useMemo(() => teamOptionsForShotMaps(shotMaps, activeSeason, 'pp_attack'), [activeSeason, shotMaps])
-  const pkTeamOptions = useMemo(() => teamOptionsForShotMaps(shotMaps, activeSeason, 'pk_leak'), [activeSeason, shotMaps])
-  const [selectedPpTeam, setSelectedPpTeam] = useState('')
-  const [selectedPkTeam, setSelectedPkTeam] = useState('')
-  const activePpTeam = ppTeamOptions.includes(selectedPpTeam) ? selectedPpTeam : ppTeamOptions[0] ?? ''
-  const activePkTeam = pkTeamOptions.includes(selectedPkTeam) ? selectedPkTeam : pkTeamOptions[0] ?? ''
+  const ppDataTeamOptions = useMemo(() => teamOptionsForShotMaps(shotMaps, activeSeason, 'pp_attack'), [activeSeason, shotMaps])
+  const pkDataTeamOptions = useMemo(() => teamOptionsForShotMaps(shotMaps, activeSeason, 'pk_leak'), [activeSeason, shotMaps])
+  const teamOptions = useMemo(() => teamOptionsForSeason(shotMaps, activeSeason), [activeSeason, shotMaps])
+  const {pair,change}=useContext(MatchupContext)
+  const [selectedPpTeam, setSelectedPpTeam] = useState(pair?.pp ?? '')
+  const [selectedPkTeam, setSelectedPkTeam] = useState(pair?.pk ?? '')
+  const activePpTeam = teamOptions.includes(selectedPpTeam) ? selectedPpTeam : ppDataTeamOptions[0] ?? teamOptions[0] ?? ''
+  const activePkTeam = teamOptions.includes(selectedPkTeam) && selectedPkTeam !== activePpTeam
+    ? selectedPkTeam
+    : pkDataTeamOptions.find((team) => team !== activePpTeam) ?? pkDataTeamOptions[0] ?? teamOptions[0] ?? ''
   const seasonShotMaps = useMemo(() => shotMaps.filter((row) => row.season === activeSeason), [activeSeason, shotMaps])
+  useEffect(()=>{
+    if(activeSeason===2025 && activePpTeam && activePkTeam && activePpTeam!==activePkTeam){
+      change({pp:activePpTeam,pk:activePkTeam})
+    }
+  },[activeSeason,activePpTeam,activePkTeam,change])
   const ppBins = useMemo(
     () => seasonShotMaps.filter((row) => row.team === activePpTeam && row.profile_type === 'pp_attack'),
     [activePpTeam, seasonShotMaps],
@@ -1528,18 +1507,20 @@ function ScoutingLab({
       <div className="lab-copy">
         <div>
           <span>Matchup lab</span>
-          <h2>Where the edge is.</h2>
+          <h2>{activePpTeam} power play vs {activePkTeam} penalty kill</h2>
         </div>
         <p>
-          Compare where a PP creates danger against where a PK allows it. The default view is the exploit,
-          not a raw shot cloud: PP tendency plus PK leak against the season baseline.
+          This report groups chances by attack type. The danger map groups shots by location, so their totals can differ.
+          {activeSeason === 2025 && <a className="report-return" href="#/matchup">Open this matchup on the rink <ArrowRight size={16} /></a>}
         </p>
       </div>
       <TeamLookMap
         state={mapState}
         mode={mapMode}
-        ppTeams={ppTeamOptions}
-        pkTeams={pkTeamOptions}
+        ppTeams={teamOptions}
+        pkTeams={teamOptions}
+        ppDataTeams={ppDataTeamOptions}
+        pkDataTeams={pkDataTeamOptions}
         seasons={seasons}
         activeSeason={activeSeason}
         selectedPpTeam={activePpTeam}
@@ -1559,7 +1540,7 @@ function ScoutingLab({
           <div className="empty-panel-note">Mismatch cards are generated for the latest season only; the heat map remains a league danger view.</div>
         )}
         {matchups.slice(0, 3).map((matchup) => {
-          const canLoad = ppTeamOptions.includes(matchup.pp_team) && pkTeamOptions.includes(matchup.pk_team)
+          const canLoad = ppDataTeamOptions.includes(matchup.pp_team) && pkDataTeamOptions.includes(matchup.pk_team)
           return (
           <article className="matchup-card" key={`${matchup.season}-${matchup.pp_team}-${matchup.pk_team}-${matchup.attack_type}`}>
             <div>
@@ -1569,16 +1550,16 @@ function ScoutingLab({
             </div>
             <dl>
               <div>
-                <dt>PP style</dt>
-                <dd>{formatDecimal(matchup.pp_style_index, 2)}x</dd>
+                <dt>PP zone share</dt>
+                <dd>{formatLeagueDelta(matchup.pp_style_index)}</dd>
               </div>
               <div>
-                <dt>PK leak</dt>
-                <dd>{formatDecimal(matchup.pk_leak_index, 2)}x</dd>
+                <dt>PK allowed share</dt>
+                <dd>{formatLeagueDelta(matchup.pk_leak_index)}</dd>
               </div>
             </dl>
             <button type="button" onClick={() => loadMatchupCard(matchup)} disabled={!canLoad}>
-              {canLoad ? 'Load read' : 'Outside selectors'}
+              {canLoad ? 'Load read' : 'Map data unavailable'}
             </button>
           </article>
         )})}
@@ -1736,6 +1717,8 @@ function TeamLookMap({
   mode,
   ppTeams,
   pkTeams,
+  ppDataTeams,
+  pkDataTeams,
   seasons,
   activeSeason,
   selectedPpTeam,
@@ -1750,6 +1733,8 @@ function TeamLookMap({
   mode: TacticalMapMode
   ppTeams: string[]
   pkTeams: string[]
+  ppDataTeams: string[]
+  pkDataTeams: string[]
   seasons: number[]
   activeSeason?: number
   selectedPpTeam: string
@@ -1760,7 +1745,9 @@ function TeamLookMap({
   onPkTeamChange: (team: string) => void
   onZoneSelect: (zoneId: string) => void
 }) {
-  const hasData = ppTeams.length > 0 && pkTeams.length > 0 && state.primaryPocket
+  const hasPpData = ppDataTeams.includes(selectedPpTeam)
+  const hasPkData = pkDataTeams.includes(selectedPkTeam)
+  const hasData = Boolean(hasPpData && hasPkData && state.primaryPocket)
   const recommendedAttack = recommendedAttackForZone(state.primaryPocket?.id, state.ppTeam)
   const seasonLabel = activeSeason ? formatSeasonLabel(activeSeason) : 'Season pending'
   const modeLabel = mode === 'mismatch' ? 'Exploit view' : mode === 'pp_attack' ? 'PP creation' : 'PK allowed danger'
@@ -1805,8 +1792,30 @@ function TeamLookMap({
         </div>
       </div>
       {!hasData && (
-        <div className="empty-panel-note">Run the MoneyPuck v2 model refresh to populate team-season shot maps for this mode.</div>
+        <div className="empty-panel-note">
+          All 32 current NHL teams are listed. This published snapshot is missing {[
+            !hasPpData ? `${selectedPpTeam} power-play` : '',
+            !hasPkData ? `${selectedPkTeam} penalty-kill` : '',
+          ].filter(Boolean).join(' and ')} map data. A full MoneyPuck model refresh will make this matchup available; no league-average data is being substituted.
+        </div>
       )}
+      <div className="metric-context" aria-label="How to read matchup numbers">
+        <div>
+          <span>PP tendency</span>
+          <strong>Where its power-play xG comes from</strong>
+          <p>Compared with the {state.benchmarkLabel} share from the same rink area. Above the benchmark means the PP uses that area more.</p>
+        </div>
+        <div>
+          <span>PK leak</span>
+          <strong>Where opponents create xG</strong>
+          <p>Compared with the {state.benchmarkLabel} allowed share. Above the benchmark means the PK is more vulnerable there.</p>
+        </div>
+        <div>
+          <span>Matchup edge</span>
+          <strong>Overlap, not goal probability</strong>
+          <p>Combines PP tendency, PK leak, and shot danger. Benchmark is 0%; use the shot count to judge sample strength.</p>
+        </div>
+      </div>
       {state.primaryPocket && (
         <div className="heatmap-callout">
           <span>{mode === 'mismatch' ? 'Main conclusion' : mode === 'pp_attack' ? 'Primary PP area' : 'Primary PK leak'}</span>
@@ -1832,7 +1841,7 @@ function TeamLookMap({
         <div>
           <span>Shape check</span>
           <strong>{state.primaryPocket ? `${sentenceCase(state.primaryPocket.ppTendencyLabel)} PP / ${sentenceCase(state.primaryPocket.pkLeakLabel)} PK` : 'Pending'}</strong>
-          <em>{state.primaryPocket ? `${formatDecimal(state.primaryPocket.mismatchScore, 2)} exploit index` : 'Select teams with map data'}</em>
+          <em>{state.primaryPocket ? `${formatBenchmarkDelta(state.primaryPocket.mismatchScore, state.benchmarkLabel)} matchup benchmark` : 'Select teams with map data'}</em>
         </div>
         <div>
           <span>Next action</span>
@@ -1849,7 +1858,7 @@ function TeamLookMap({
                 <button className={zone.id === state.selectedZoneId ? 'active' : ''} type="button" key={zone.id} onClick={() => onZoneSelect(zone.id)}>
                   <span>{index + 1}. {zone.label}</span>
                   <strong>{zone.edgeLabel}</strong>
-                  <em>{zone.edgeSource}</em>
+                  <em>{formatBenchmarkDelta(zone.mismatchScore, state.benchmarkLabel)} / {numberFormatter.format(zone.shots)} shot events</em>
                 </button>
               ))}
             </div>
@@ -2023,6 +2032,8 @@ type TacticalMapState = {
   tacticalSentence: string
   debugLine: string
   formulaExplanation: string
+  baselineTeamCount: number
+  benchmarkLabel: string
 }
 
 type TacticalZoneDefinition = {
@@ -2065,11 +2076,11 @@ function buildScoutingBrief(
     : 'No selected PP/PK shot pocket is available for this season and matchup.'
   const evidence = zone
     ? [
-        { label: 'PP tendency', value: `${sentenceCase(zone.ppTendencyLabel)} (${formatDecimal(zone.ppIndex, 2)}x season baseline)` },
-        { label: 'PK leak', value: `${sentenceCase(zone.pkLeakLabel)} (${formatDecimal(zone.pkIndex, 2)}x season baseline)` },
-        { label: 'Exploit score', value: `${formatDecimal(zone.mismatchScore, 2)} (${state.edgeLabel.toLowerCase()})` },
-        { label: 'Zone volume', value: `${numberFormatter.format(zone.shots)} PP/PK shot events in this zone` },
-        { label: 'Baseline note', value: `${modeLabel}; scores are normalized to the selected season.` },
+        { label: 'PP tendency', value: `${sentenceCase(zone.ppTendencyLabel)}; ${formatBenchmarkDelta(zone.ppIndex, state.benchmarkLabel)} rink-area xG share` },
+        { label: 'PK leak', value: `${sentenceCase(zone.pkLeakLabel)}; ${formatBenchmarkDelta(zone.pkIndex, state.benchmarkLabel)} opponent xG share allowed` },
+        { label: 'Matchup edge', value: `${formatBenchmarkDelta(zone.mismatchScore, state.benchmarkLabel)} composite benchmark (${state.edgeLabel.toLowerCase()}); this is not goal probability` },
+        { label: 'Sample', value: `${numberFormatter.format(zone.shots)} combined PP/PK shot events in this area (${sampleStrengthLabel(zone.shots)})` },
+        { label: 'Comparison', value: `${modeLabel}; every percentage is relative to the selected season's ${state.benchmarkLabel} distribution.` },
       ]
     : [{ label: 'Evidence', value: 'No zone evidence is available for this selected state.' }]
   const playerNotes = playerPassports.map((profile) => {
@@ -2181,16 +2192,49 @@ function recommendedAttackForZone(zoneId: string | undefined, ppTeam: string) {
 }
 
 function teamOptionsForShotMaps(shotMaps: TeamShotMapBin[], season: number | undefined, profileType: TeamShotMapBin['profile_type']) {
-  const teamScores = new Map<string, number>()
-  shotMaps
+  return [...new Set(shotMaps
     .filter((row) => row.season === season && row.profile_type === profileType && row.team)
-    .forEach((row) => {
-      teamScores.set(row.team, (teamScores.get(row.team) ?? 0) + (row.map_score ?? row.xg ?? 0))
-    })
-  return [...teamScores.entries()]
-    .sort((left, right) => right[1] - left[1])
-    .slice(0, 16)
-    .map(([team]) => team)
+    .map((row) => row.team))]
+    .sort((left, right) => (NHL_TEAM_NAMES[left] ?? left).localeCompare(NHL_TEAM_NAMES[right] ?? right))
+}
+
+function teamOptionsForSeason(shotMaps: TeamShotMapBin[], season: number | undefined) {
+  const dataTeams = shotMaps
+    .filter((row) => row.season === season && row.team)
+    .map((row) => row.team)
+  const teams = [...nhlTeamsForSeason(season), ...dataTeams]
+  return [...new Set(teams)]
+    .sort((left, right) => (NHL_TEAM_NAMES[left] ?? left).localeCompare(NHL_TEAM_NAMES[right] ?? right))
+}
+
+function nhlTeamsForSeason(season: number | undefined) {
+  if (!season || season >= 2024) return [...ACTIVE_NHL_TEAMS]
+  const teams = ACTIVE_NHL_TEAMS.filter((team) => team !== 'UTA') as string[]
+  teams.push(season >= 2014 ? 'ARI' : 'PHX')
+  if (season < 2021) teams.splice(teams.indexOf('SEA'), 1)
+  if (season < 2017) teams.splice(teams.indexOf('VGK'), 1)
+  if (season < 2011) {
+    teams.splice(teams.indexOf('WPG'), 1)
+    teams.push('ATL')
+  }
+  return teams
+}
+
+function formatLeagueDelta(index: number) {
+  return formatBenchmarkDelta(index, 'league')
+}
+
+function formatBenchmarkDelta(index: number, benchmarkLabel: string) {
+  if (!Number.isFinite(index)) return 'No comparison'
+  const percentage = Math.round((index - 1) * 100)
+  if (Math.abs(percentage) <= 1) return `${sentenceCase(benchmarkLabel)} average`
+  return `${Math.abs(percentage)}% ${percentage > 0 ? 'above' : 'below'} ${benchmarkLabel}`
+}
+
+function sampleStrengthLabel(shots: number) {
+  if (shots < 100) return 'small sample'
+  if (shots < 300) return 'moderate sample'
+  return 'larger sample'
 }
 
 function selectMatchupPassports(profiles: PlayerTagProfile[], pkTeam: string, zoneId?: string) {
@@ -2296,15 +2340,43 @@ function buildTacticalMapState({
   leagueBins: TeamShotMapBin[]
   selectedZoneId?: string
 }): TacticalMapState {
+  const baselineTeamCount = new Set(leagueBins.map((row) => row.team).filter(Boolean)).size
+  const benchmarkLabel = baselineTeamCount >= ACTIVE_NHL_TEAMS.length
+    ? 'league'
+    : `${baselineTeamCount}-team published snapshot`
+  if (ppBins.length === 0 || pkBins.length === 0) {
+    const route = buildTacticalRoute(undefined, mode, ppTeam, pkTeam)
+    return {
+      mode,
+      season,
+      ppTeam,
+      pkTeam,
+      primaryPocket: undefined,
+      selectedZoneId: undefined,
+      supportPockets: [],
+      zoneCards: [],
+      skaters: buildTacticalSkaters(route),
+      route,
+      callout: 'No complete PP/PK comparison is available in this published snapshot.',
+      edgeLabel: 'Data unavailable',
+      edgeSource: 'No matched source',
+      tacticalSentence: 'Refresh the MoneyPuck models to add this team without substituting league-average data.',
+      debugLine: `season=${season ?? 'n/a'} mode=${mode} pp=${ppTeam} pk=${pkTeam} missing=${ppBins.length === 0 ? 'pp' : ''}${ppBins.length === 0 && pkBins.length === 0 ? '+' : ''}${pkBins.length === 0 ? 'pk' : ''}`,
+      formulaExplanation: `No score was calculated because one or both selected teams are absent from the ${benchmarkLabel}.`,
+      baselineTeamCount,
+      benchmarkLabel,
+    }
+  }
   const ppZones = aggregateTacticalZones(ppBins)
   const pkZones = aggregateTacticalZones(pkBins)
   const leaguePpZones = aggregateTacticalZones(leagueBins.filter((row) => row.profile_type === 'pp_attack'))
   const leaguePkZones = aggregateTacticalZones(leagueBins.filter((row) => row.profile_type === 'pk_leak'))
-  const pockets = TACTICAL_ZONES.map((zone) => {
+  const pockets = TACTICAL_ZONES.flatMap((zone) => {
     const pp = ppZones.get(zone.id)
     const pk = pkZones.get(zone.id)
     const leaguePp = leaguePpZones.get(zone.id)
     const leaguePk = leaguePkZones.get(zone.id)
+    if (!pp || !pk || pp.shots === 0 || pk.shots === 0 || !leaguePp || !leaguePk) return []
     const ppShare = pp?.share ?? 0
     const pkShare = pk?.share ?? 0
     const ppIndex = ppShare / Math.max(leaguePp?.share ?? 0.04, 0.025)
@@ -2337,7 +2409,7 @@ function buildTacticalMapState({
       { value: pk?.y ?? zone.y, weight: mode === 'pp_attack' ? 1 : pk?.xg ?? 0 },
       { value: zone.y, weight: 3 },
     ])
-    return {
+    return [{
       ...zone,
       x: clampNumber(x, 170, 790),
       y: clampNumber(y, 92, 368),
@@ -2355,7 +2427,7 @@ function buildTacticalMapState({
       ppTendencyLabel,
       pkLeakLabel,
       weight: clampNumber(mismatchScore / 2.7, 0.12, 1),
-    }
+    }]
   }).sort((left, right) => right.mismatchScore - left.mismatchScore)
 
   const primaryPocket = pockets.find((pocket) => pocket.id === selectedZoneId) ?? pockets[0]
@@ -2374,7 +2446,7 @@ function buildTacticalMapState({
   const debugLine = primaryPocket
     ? `season=${season ?? 'n/a'} mode=${mode} pp=${ppTeam} pk=${pkTeam} zone=${primaryPocket.id} ppIndex=${formatDecimal(primaryPocket.ppIndex, 2)} pkIndex=${formatDecimal(primaryPocket.pkIndex, 2)} xgValue=${formatDecimal(primaryPocket.xgValueIndex, 2)} exploit=${formatDecimal(primaryPocket.mismatchScore, 2)} primary=(${Math.round(primaryPocket.x)},${Math.round(primaryPocket.y)}) route=${route.touchPoints.map((point) => `${Math.round(point.x)},${Math.round(point.y)}`).join(' -> ')}`
     : `season=${season ?? 'n/a'} mode=${mode} pp=${ppTeam} pk=${pkTeam} no-pockets`
-  const formulaExplanation = 'Scores are normalized against the selected season baseline. PP tendency = selected PP zone xG share divided by league PP zone xG share. PK leak = selected PK allowed xG share divided by league PK allowed share. Mismatch mode ranks zones by PP tendency x PK leak x zone xG value, where 1.00 is league-average overlap. The top zone is selected because it has the highest exploit index after that adjustment.'
+  const formulaExplanation = `Scores are normalized against the selected season's ${benchmarkLabel}. PP tendency = selected PP zone xG share divided by the benchmark PP zone xG share. PK leak = selected PK allowed xG share divided by the benchmark PK allowed share. Mismatch mode ranks zones by PP tendency x PK leak x zone xG value, where 0% is benchmark overlap. This composite is a ranking aid, not a goal probability.`
 
   return {
     mode,
@@ -2393,6 +2465,8 @@ function buildTacticalMapState({
     tacticalSentence,
     debugLine,
     formulaExplanation,
+    baselineTeamCount,
+    benchmarkLabel,
   }
 }
 
@@ -2933,8 +3007,7 @@ function playerMetricDescription(player: PlayerLeader) {
 }
 
 function AboutPage({ dashboard }: { dashboard: AnalyticsDashboard }) {
-  const modelCount = dashboard.modelCards.length || modelStories.length
-  const playerRows = dashboard.metrics.find((metric) => metric.label.includes('Player Scouting'))?.value ?? '1,479'
+  const playerRows = dashboard.metrics.find((metric) => metric.label === 'Player Scouting Rows')?.value
 
   return (
     <section className="page-section about-page">
@@ -2963,19 +3036,19 @@ function AboutPage({ dashboard }: { dashboard: AnalyticsDashboard }) {
           <span>03</span>
           <h2>API and frontend</h2>
           <p>
-            The ASP.NET API reads the latest analytics JSON and shapes it for the site, so the frontend can show
-            real model output instead of hardcoded numbers.
+            The rink uses season shot files. Historical reports use a published snapshot or a configured
+            ASP.NET API. Private tactical replays use a separate local tracking library.
           </p>
         </article>
       </div>
       <div className="about-proof-strip">
         <div>
-          <strong>{modelCount}</strong>
-          <span>model outputs surfaced</span>
+          <strong>{dashboard.modelCards.length}</strong>
+          <span>model cards in this dataset</span>
         </div>
         <div>
-          <strong>{playerRows}</strong>
-          <span>player scouting rows exported</span>
+          <strong>{playerRows ?? dashboard.playerTagProfiles?.length ?? '—'}</strong>
+          <span>{playerRows ? 'player scouting rows exported' : 'tag profiles in this dataset'}</span>
         </div>
         <div>
           <strong>{dashboard.latestRun.fileName}</strong>
@@ -3091,7 +3164,7 @@ function SiteFooter() {
     <footer className="site-footer">
       <span>NHL PK Analytics</span>
       <span>Model stories over dashboard noise.</span>
-      <span><Medal size={16} /> Built from live analytics output</span>
+      <a href="#/">Back to danger map</a>
     </footer>
   )
 }

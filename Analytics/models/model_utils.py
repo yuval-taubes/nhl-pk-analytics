@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import os
-from datetime import datetime
 from decimal import Decimal
 
 import numpy as np
 import pandas as pd
+
+from artifact_io import write_json_atomic
+from provenance import utc_now
 
 
 OUTPUT_DIR = os.path.join("models", "output")
@@ -41,13 +42,12 @@ def json_safe(value):
 def export_json(payload, filename):
     ensure_output_dir()
     path = os.path.join(OUTPUT_DIR, filename)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(json_safe(payload), f, indent=2)
+    write_json_atomic(path, json_safe(payload))
     return path
 
 
 def add_timestamp(payload):
-    payload["computed_at"] = datetime.now().isoformat()
+    payload["computed_at"] = utc_now().isoformat()
     return payload
 
 

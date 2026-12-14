@@ -1,6 +1,8 @@
 # Validation Status
 
-Last updated: 2026-07-15
+Release review: 2026-12-13 · v3.0.0
+
+The historical database checks below retain their original scope (2026-07-15 baseline). Releasing the lab does not imply a new ingestion or model fit. See the [lab guide](../Frontend/USER-GUIDE.md) for the separate six-season export and [replay handbook](tactical_replay.md) for the private sample.
 
 This file is the project trust ledger. It separates checks that currently have
 machine-readable support from checks that still need manual or regression-test
@@ -10,19 +12,19 @@ coverage.
 
 | Component | Status | Evidence |
 | --- | --- | --- |
-| CI build | Passing by workflow definition | `.github/workflows/ci.yml` builds .NET, frontend, and compiles Python |
+| CI build | Passing by workflow definition | `.github/workflows/ci.yml` builds/tests .NET, audits and builds the frontend, runs Python tests, and performs dependency/static-security checks |
 | Published frontend | Configured | `.github/workflows/deploy-frontend.yml` deploys `Frontend/dist` to GitHub Pages |
 | Real-data static demo | Added | `Frontend/public/data/dashboard.json` is committed and copied into the static build |
 | MoneyPuck v2 dashboard | Added | `/api/analytics/v2/dashboard` serves compact top rows per season |
 | MoneyPuck source discovery | Added | `python -m moneypuck.import_moneypuck --describe-sources` prints resolved CSV groups |
 | Special teams matchup model | Added | `models_v2/special_teams_matchups.py` exports PP attack, PK leak, matchup, and heat-map aggregates |
 | Scouting Lab frontend | Passing locally | Matchup Lab, Scouting Brief, Player Passports, and Discovery sections have a first-pass workflow with current-read strip and actionable matchup examples |
-| MoneyPuck v2 snapshot size | Passing locally | `Frontend/public/data/dashboard.json` is about 650 KB, below the 1 MB launch ceiling |
-| Frontend build | Passing locally | `npm run build` passed on 2026-07-08 |
-| Frontend lint | Passing locally | `npm run lint` passed on 2026-07-08 |
+| MoneyPuck v2 snapshot size | Passing locally | `Frontend/public/data/dashboard.json` is about 490 KiB, below the 800 KiB launch ceiling |
+| Frontend build | Passing locally | `npm run build` passed on 2026-09-17 |
+| Frontend lint | Passing locally | `npm run lint` passed on 2026-09-17 |
 | Scouting Playwright smoke QA | Added | `npm run qa:scouting` checks scouting controls, zone interaction, season switching, mobile overflow, tactical board presence, and console health when Vite is running |
-| .NET build | Passing locally | `dotnet build .\Data_ingestion.sln --configuration Release` passed on 2026-07-04 |
-| Lightweight Python tests | Passing locally | `python -m unittest discover -s Analytics\tests` passed on 2026-07-04 |
+| .NET build and tests | Passing locally | Release build plus 2 API and 3 ingestion tests passed on 2026-09-17 |
+| Python tests | Passing locally | 41 tests passed with zero skips on 2026-09-17 |
 | Manpower convention | Checked locally | `Analytics/reports/latest_manpower_context.md` |
 | Latest validation summary | Added | `Analytics/reports/latest_validation_summary.md` |
 | Strength mapping | Documented | `docs/coordinate_conventions.md` |
@@ -73,7 +75,7 @@ coverage.
 
 ## External Reader Summary
 
-The repo is credible as an engineering pipeline and public 2.0 demo. The safest
+The repo is credible as an engineering pipeline and public v3 demo. The safest
 public claim is that it ingests, validates, models, serves, and visualizes NHL
 PK data. The MoneyPuck v2 layer can support descriptive shot-quality, rebound,
 goalie-control, fatigue, season-scouting, inferred matchup views, generated

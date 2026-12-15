@@ -111,7 +111,7 @@ export default function Panel({clip,at,analysis:m,focus,target,inspect,choose,ai
       </>}
       <div hidden={tab!==3}>
         {tab===3 && <ContactCheck clip={clip} at={at} jump={jump} cues={cues} slowReview={slowReview}/>}
-        {!clip.practice && <Notes clip={clip} at={at} jump={jump} running={running}/>}
+        {import.meta.env.DEV && __TACTICAL__ && !clip.practice && <Notes clip={clip} at={at} jump={jump} running={running}/>}
       </div>
     </div>
   </aside>

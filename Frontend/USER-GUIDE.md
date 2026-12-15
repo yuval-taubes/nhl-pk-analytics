@@ -1,10 +1,12 @@
-# PK Lab v3.1.0 | User and maintenance guide
+# PK Lab v3.2.0 | User and maintenance guide
+
+**Replay → Compare routes** puts both fictional drills on one clock. Use **Lead-up**, play, then **Key frame** to see how close the nearest defender gets to the passing line. Close to return to the original playhead. In the private library, **Compare plays** instead pairs real goals. Positive scorer gap change means more room than one second ago; negative means less. The nearest player can change. [Replay handbook](../docs/tactical_replay.md).
 
 ## Start here
 
 For the separate local goal-tracking library, see the [Tactical replay handbook](../docs/tactical_replay.md). It requires private inputs and a development server. It is not part of the portable HTML.
 
-**More → [Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice)** works on Pages and offline. The skaters and puck are scripted, not NHL data. Start on **Lanes** with #18 and #24. **Watch ¼×** plays from −1.8 to −1.3 s. The two time buttons jump to those frames. Switch **Hold low** to **Step into lane**: only #21 changes route. The closest defender finishes 3.2 ft from the direct line instead of 6.8 ft. The puck follows the same script, even through traffic. This is a spacing exercise, not a collision model.
+**[Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice)** works on Pages and offline. The skaters and puck are scripted, not NHL data. Start on **Lanes** with #18 and #24. **Watch ¼×** plays from −1.8 to −1.3 s. Switch **Hold low** to **Step into lane**: only #21 changes route. The closest defender finishes 3.2 ft from the direct line instead of 6.8 ft. The puck follows the same script, even through traffic. This is a spacing exercise, not a collision model.
 
 The yellow ring indicates likely control; blue stripes show travel and grey means unclear. Use **PK read** to follow a defender. **Review** shows proximity, not film evidence. Only private clips support saved film notes. Times are relative to release, not the goal line.
 

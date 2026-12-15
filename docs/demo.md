@@ -1,4 +1,4 @@
-# PK Lab v3.1.0 · five-minute demo
+# PK Lab v3.2.0 · five-minute demo
 
 Open the [live lab](https://yuval-taubes.github.io/nhl-pk-analytics/). No database or login is needed. **More** shows the release number.
 
@@ -7,7 +7,7 @@ Open the [live lab](https://yuval-taubes.github.io/nhl-pk-analytics/). No databa
 3. In **Play explorer**, filter for goals with video. Watch a finish before explaining it. A change of shot angle may reflect a quick pass, a defender following McDavid or a goalie moving across. Two recorded event locations cannot distinguish these explanations.
 4. Try **Players**, **Trends** and **What if**. Treat the scenario as arithmetic under fixed assumptions. Record the season and filters: a URL selects a screen, not the full selection.
 5. Under **More**, open **Scouting reports** for the older model output. Different filters and seasons mean its counts need not match the map.
-6. In [Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice), watch blue #21. Toggle **Step into lane** and **Hold low**. The nearest defender ends 3.2 vs 6.8 ft from the line. Only his route changes. These scripted positions teach the comparison, not the likelihood of a goal.
+6. In [Replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice), click **Compare routes**. Watch blue #21 on both rinks. At **Key frame**, the nearest defender is 6.8 vs 3.2 ft from the line. Only his route changes. These scripted positions teach the comparison, not the likelihood of a goal.
 
 [Worked examples and maintenance](../Frontend/USER-GUIDE.md) · [Validation](validation_status.md) · [Model cards](model_cards.md) · [Private replay setup](tactical_replay.md)
 

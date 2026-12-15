@@ -8,15 +8,17 @@ import {
   SlidersHorizontal,
   ChevronDown,
 } from 'lucide-react'
-import currentHighlights from './highlights-2026.json'
-import highlights from './highlights.json'
 import { ExternalLink, UserRound } from 'lucide-react'
 import Rink from './Rink'
 import Stills from './Stills'
 import { calgary, pilot, useStills, type Still } from './tracking'
 import { chance, countText, looks, matchesLook, type Evidence } from './evidence'
 import { areaAt, areas, eventNames, number, percent, type Profile, type Shot } from './data'
-const clips: Record<number, Record<string, string>> = { 2025: highlights, 2026: currentHighlights }
+type Highlights = Record<string, string>
+const videos: Partial<Record<number, () => Promise<{ default: Highlights }>>> = {
+  2025: () => import('./highlights.json'),
+  2026: () => import('./highlights-2026.json'),
+}
 const patterns = { ...looks, linked: 'Linked shots' }
 const perPage = 8
 const clock = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
@@ -27,6 +29,7 @@ function Result({ shot }: { shot: Shot }) {
 }
 function Sequence({
   shot: selected,
+  clips,
   still,
   review,
   chain,
@@ -40,6 +43,7 @@ function Sequence({
 }: {
   shot: Shot
   still?: Still
+  clips?: Highlights
   review: boolean
   chain?: Shot[]
   showPlayer: (name: string) => void
@@ -54,7 +58,7 @@ function Sequence({
   const shot = context ?? selected
   const [spatial, setSpatial] = useState(review)
   const tracking = shot === selected && still
-  const clip = clips[shot.year]?.[shot.id]
+  const clip = clips?.[shot.id]
   const elapsed = chain ? chain[0].seconds - chain[chain.length - 1].seconds : 0
   const [step, setStep] = useState(1)
   const [previous, setPrevious] = useState(shot.id)
@@ -108,7 +112,7 @@ function Sequence({
           <button aria-pressed={spatial} onClick={() => setSpatial(true)}>Tactical stills</button>
         </div>
       )}
-      {tracking && spatial ? <Stills shot={shot} clip={tracking} /> : <>
+      {import.meta.env.DEV && tracking && spatial ? <Stills shot={shot} clip={tracking} /> : <>
       {chain && (
         <div className="chain">
           <strong>
@@ -270,6 +274,15 @@ export default function Explorer({
   const [query, setQuery] = useState(initial.shooter)
   const [look, setLook] = useState<keyof typeof patterns>(initial.look)
   const library = useStills(year, league.plays)
+  // Lab remounts on season change. A missing video index must not block shot review.
+  const [clips, setClips] = useState<Highlights>()
+  useEffect(() => {
+    let active = true
+    videos[year]?.().then(({ default: links }) => {
+      if (active) setClips(links)
+    }).catch(() => { /* Optional video links; keep the shot list usable offline. */ })
+    return () => { active = false }
+  }, [year])
   const [outcome, setOutcome] = useState(pilot && year === 2025 && !initial.shooter && !windowGames ? 'stills' : '')
   const [focusGame, setFocusGame] = useState(calgary && year === 2025 && !initial.shooter && !windowGames)
   const review = outcome === 'stills'
@@ -291,7 +304,7 @@ export default function Explorer({
         (zone < 0 || s.area === zone) &&
         (look === 'linked' ? chains.has(s.id) : matchesLook(s, look)) &&
         (!focusGame || s.game === 20585) &&
-        (review ? !!library?.[s.id] : outcome === 'video' ? !!clips[s.year]?.[s.id] : !outcome || s.event === outcome) &&
+        (review ? !!library?.[s.id] : outcome === 'video' ? !!clips?.[s.id] : !outcome || s.event === outcome) &&
         (!opponent || scope !== 'h2h' || s.PK === opponent) &&
         (!match || (query === initial.shooter ? s.shooter === query : searchText(s.shooter).includes(match)))
     )
@@ -303,6 +316,7 @@ export default function Explorer({
     zone,
     outcome,
     library,
+    clips,
     review,
     focusGame,
     scope,
@@ -464,7 +478,7 @@ export default function Explorer({
         >
           <option value="">All results</option>
           <option value="GOAL">Goals</option>
-          {clips[year] && <option value="video">Goals with video</option>}
+          {clips && <option value="video">Goals with video</option>}
           {(review || (library && Object.keys(library).length > 0)) && <option value="stills">EDM stills</option>}
           <option value="SHOT">Saves</option>
           <option value="MISS">Misses</option>
@@ -565,6 +579,7 @@ export default function Explorer({
           </section>
           <Sequence
             key={shot.id + ':' + review}
+            clips={clips}
             still={library?.[shot.id]}
             review={review}
             chain={chains.get(shot.id)}

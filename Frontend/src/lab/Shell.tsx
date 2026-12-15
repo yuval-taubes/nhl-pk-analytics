@@ -1,14 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import {
-  ChartColumnIncreasing,
-  ChevronDown,
-  CircleHelp,
-  UsersRound,
-  SlidersHorizontal,
-  TrendingUp,
-  Play,
-  X,
-} from 'lucide-react'
+import { ChevronDown, CircleHelp, Play, X } from 'lucide-react'
 import Lab from './Lab'
 import wordmark from './pk-lab.webp?inline'
 import { MatchupContext, type Pair } from './pair'
@@ -24,6 +15,7 @@ const routes = {
   trends: '#/trends',
   players: '#/players',
   plays: '#/plays',
+  replay: reviewEnabled ? '#/replay' : '#/practice',
   scenario: '#/scenario',
 }
 const more = [
@@ -35,40 +27,17 @@ const more = [
 ]
 function readRoute(): View | 'replay' | 'practice' | undefined {
   const hash = window.location.hash
-  if (reviewEnabled && hash.split('?')[0] === '#/replay') return 'replay'
+  if (hash.split('?')[0] === '#/replay') return 'replay'
   if (hash === '#/practice') return 'practice'
   if (!hash || hash === '#/map') return 'map'
-  return (Object.keys(routes) as View[]).find((k) => routes[k] === hash)
+  return navigation.find((key) => routes[key] === hash)
 }
-function Sticks() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="m4 2 14 18q6 0 4-3l-5 1M20 2 6 20q-6 0-4-3l5 1" />
-    </svg>
-  )
-}
-const icons = {
-  map: ChartColumnIncreasing,
-  matchup: Sticks,
-  plays: Play,
-  trends: TrendingUp,
-  players: UsersRound,
-  scenario: SlidersHorizontal,
-}
+const navigation = Object.keys(routes) as (keyof typeof routes)[]
 export default function Shell() {
   const [side, setSide] = useState<'PP' | 'PK'>('PP')
   const [year, setYear] = useState(2025)
   const [route, setRoute] = useState(readRoute)
+  const inReplay = route === 'replay' || route === 'practice'
   const [pair, change] = useState<Pair | undefined>(() =>
     import.meta.env.DEV && location.hash === '#/plays' && new URLSearchParams(location.search).get('review') === 'edm'
       ? { pp: 'EDM', pk: 'CGY' }
@@ -108,25 +77,21 @@ export default function Shell() {
             <img src={wordmark} alt="PK Lab" width="540" height="180" />
           </a>
           <nav aria-label="Primary navigation">
-            {(Object.keys(routes) as View[]).map((key) => {
-              const Icon = icons[key]
+            {navigation.map((key) => {
+              const replay = key === 'replay'
+              const label = replay ? 'Replay' : views[key]
               return (
-                <a
-                  key={key}
-                  aria-label={views[key]}
-                  aria-current={route === key ? 'page' : undefined}
-                  href={routes[key]}
-                >
-                  <Icon size={22} />
-                  <span className="nav-full">{views[key]}</span>
-                  <span className="nav-short">
-                    {key === 'map' ? 'Map' : key === 'plays' ? 'Plays' : views[key]}
-                  </span>
+                <a key={key} className={replay ? 'lab-replay' : undefined}
+                  aria-label={label} aria-current={(replay ? inReplay : route === key) ? 'page' : undefined}
+                  href={routes[key]}>
+                  {replay && <Play aria-hidden size={20} />}
+                  <span className="nav-full">{label}</span>
+                  <span className="nav-short">{key === 'map' ? 'Map' : key === 'plays' ? 'Plays' : label}</span>
                 </a>
               )
             })}
           </nav>
-          {route && route !== 'replay' && route !== 'practice' && (
+          {route && !inReplay && (
             <select
               aria-label="Season"
               className="lab-year"
@@ -147,8 +112,7 @@ export default function Shell() {
             </summary>
             <div>
               <small className="lab-release">PK Lab v{version}</small>
-              <a href="#/practice">Practice replay</a>
-              {reviewEnabled && <a href="#/replay">Tactical replay</a>}
+              {reviewEnabled && <a href="#/practice">Practice replay</a>}
               {more.map(([label, path]) => (
                 <a
                   key={path}
@@ -162,7 +126,7 @@ export default function Shell() {
               ))}
             </div>
           </details>
-          <button aria-label="How to read the rink" onClick={() => help.current?.showModal()}>
+          <button aria-label={inReplay ? 'How to read a replay' : 'How to read the rink'} onClick={() => help.current?.showModal()}>
             <CircleHelp />
           </button>
         </div>
@@ -171,6 +135,14 @@ export default function Shell() {
         <button className="ice-btn" aria-label="Close" onClick={() => help.current?.close()}>
           <X size={18} />
         </button>
+        {inReplay ? <>
+          <h2 id="ice-guide">Reading a replay</h2>
+          <p><b>Start</b> rewinds the play. Drag the timeline or step one frame at a time. Zero is estimated release on analysis clips, or the last available frame on playback-only clips.</p>
+          <p>With focus outside controls, press Space to play or pause, ← / → to step 0.1 s, or Shift + ← / → for one second.</p>
+          <p><b>Yellow</b> shows likely control. Blue stripes mark travel through open ice. Grey means control is unclear. A quick touch may be missed.</p>
+          <p><b>Lanes</b> measures how close defenders are to a straight line between two attackers. It can’t confirm a pass or account for stick reach.</p>
+          <p>{route === 'practice' ? 'Choose Compare routes to see how one defender changes the gap on the same fictional play.' : 'Use [ and ] to change goals. Save moment keeps one frame per goal in this browser. Partial clips stop early. Compare plays works for all clips, but only analysis clips enter team statistics. Goals alone can’t tell us how often a defence works.'}</p>
+        </> : <>
         <h2 id="ice-guide">Reading the rink</h2>
         <p>
           Each location covers roughly 5 × 4 feet. Select a column or zone to inspect it. Drag to rotate, or
@@ -223,9 +195,16 @@ export default function Shell() {
           blocks and off-rink coordinates. Rebounds are included. Historical reports under More use separate
           samples.
         </p>
+        </>}
       </dialog>
       <MatchupContext.Provider value={{ pair, change }}>
-        {route === 'replay' || route === 'practice' ? (
+        {route === 'replay' && !reviewEnabled ? (
+          <main className="ice-lab">
+            <div className="ice-title"><h1>Tactical replay</h1></div>
+            <p>This goal needs the private NHL library. Open the link in PK Lab with local tracking enabled.</p>
+            <a className="ice-btn" href="#/practice">Try a fictional practice replay</a>
+          </main>
+        ) : inReplay ? (
           <Suspense fallback={<p>Opening replay…</p>}><Replay practiceMode={route==='practice'}/></Suspense>
         ) : route ? (
           <Lab side={side} setSide={setSide} key={year} view={route} year={year} />

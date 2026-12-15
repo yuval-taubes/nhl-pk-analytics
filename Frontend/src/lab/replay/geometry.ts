@@ -1,5 +1,6 @@
 export type XY = [number,number]
 export type Summary = {
+  watch?:false
   key:string; year:number; id:number; name:string; scorer:number; pp:string; pk:string
   date:string; period:number; clock:string; length:number; ns:number; ew:number
   window:string|null; video:string
@@ -10,6 +11,26 @@ export type Clip = Summary & {
   spots:XY[][]; first:number; release:number; error:number; sign:number; shiftSource:string
   finish?:XY[][]
   assists?:{id:number;name:string}[]|null
+}
+export type WatchSummary = Omit<Summary,'watch'|'window'|'ns'|'ew'> & {watch:true; gap:number}
+export type Entry = Summary | WatchSummary
+export type WatchClip = WatchSummary & Pick<Clip,'players'|'spots'|'first'> & {
+  practice?:never; finish?:never; assists?:never
+}
+export type Positions = Pick<Clip,'players'|'spots'|'scorer'>
+
+export function checkWatch(c:WatchClip, item:WatchSummary) {
+  if(!c.watch || c.key!==item.key || c.id!==item.id || c.year!==item.year || c.scorer!==item.scorer ||
+    c.pp!==item.pp || c.pk!==item.pk || c.length!==item.length || c.length<5 || c.spots.length!==c.length+1 ||
+    !Number.isInteger(c.gap) || c.gap<0 || c.gap!==item.gap ||
+    c.players.length!==11 || new Set(c.players.map(p=>p.id)).size!==11 ||
+    !c.players.some(p=>p.id===c.scorer && p.attack && !p.goalie) ||
+    c.players.filter(p=>p.attack&&!p.goalie).length!==5 || c.players.filter(p=>!p.attack&&!p.goalie).length!==4 ||
+    [true,false].some(side=>c.players.filter(p=>p.goalie&&p.attack===side).length!==1) ||
+    c.spots.some((row,k)=>row.length!==12 || row.some(([x,y],i)=>!Number.isFinite(x+y) ||
+      Math.abs(x)>101 || Math.abs(y)>43.5 || (k>0 && distance([x,y],c.spots[k-1][i])>(i===11?18.002:6.002)))))
+    throw Error('Invalid watch sequence')
+  return c
 }
 export const distance = (a:XY,b:XY) => Math.hypot(a[0]-b[0],a[1]-b[1])
 export const average = (values:number[]) => values.reduce((s,x)=>s+x,0)/values.length
@@ -59,7 +80,7 @@ function path(frames:XY[][], index:number, start:number, end:number) {
   return {ns,ew,travel,reversals}
 }
 
-export function measure(c:Clip, at:number, focus:number, target:number) {
+export function measure(c:Positions, at:number, focus:number, target:number) {
   const rows=c.spots, now=rows[at], start=Math.max(0,at-10), prior=rows[start]
   const pk=c.players.flatMap((p,i)=>!p.attack&&!p.goalie?[i]:[])
   const pp=c.players.flatMap((p,i)=>p.attack&&!p.goalie?[i]:[])

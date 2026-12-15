@@ -1,5 +1,33 @@
 # Tactical replay | Analyst and maintenance handbook
 
+## Finding a play again
+
+Click the scorer/date beside the list icon to browse the filtered games. Search within this list by surname, date, opponent or period. Choose newest or oldest games; within each game, goals run in playing order. The goal link identifies the event, not its position in a changing list. The last goal and filters are remembered in the current tab. **Save moment** pauses and bookmarks one frame per goal on this browser and origin. **Saved** shows those goals across teams and seasons. Update or remove a bookmark beside the player controls. Bookmarks are not the film review notes.
+
+Drag the coloured strip to seek. Back/Ahead move one second relative to the playhead; −2 s and −1 s jump to fixed times before zero. Outside interactive fields, use Space for play/pause, Left/Right for frames, Shift + Left/Right for seconds, and [ / ] for neighbouring goals.
+
+## Compare two plays (local only)
+
+Open **Compare plays** beside **Save moment**. A stays on the original goal; **Change B** searches the whole library, even outside the current filters. Saved goals come first, then related goals such as others from the same game. Escape closes the picker or comparison without changing the original playhead.
+
+- With two saved moments, the shared clock reads zero at your chosen frames. Switch alignment to compare estimated releases instead. If either goal lacks an estimated release, automatic alignment uses clip ends, which may be before or after the shot.
+- **Lead-up** jumps up to two seconds before zero. **Sync point** returns to zero. Drag the shared bar or step both rinks by 0.1 s. Only overlapping time is available; opposite-end bookmarks may leave just a still image. Both rinks use one playback clock; interpolation changes the display only.
+- Pause and select a player to identify them. PK width is the lateral span of the four penalty killers. The other number always measures the scorer's distance to the closest PK skater, not the goalie. Neither tells you whether a defender could reach the puck. After estimated release, the corresponding rink hides measurements.
+
+Example: choose EDM vs CGY, Dec 23 2025, periods 1 and 2. Align estimated releases, click **Sync point**, then step back once. Look at #29's separation and how the nearest defenders moved over the preceding second. This is visual review, not a new team comparison cohort or evidence of causality.
+
+## Viewing versus analysis
+
+The optional local viewing export adds 2,370 clips to 1,832 research clips. Of 4,336 NHL 5-on-4 goal events, 4,202 have playback (1,454 / 1,339 / 1,409 by season). 113 lacked a usable continuous half second, 10 lacked parsed tracking and 11 lacked direction or the goal marker. NHL events and the app's MoneyPuck rows are not identical. A unique game, team pair, period, time and scorer match uses the existing shot link; 26 viewing clips use a separate negative event-derived ID. EDM 2025–26 PP: 63 plays, including 27 analysis clips.
+
+- **Analysis**: existing eligibility rules and release-relative comparisons below. Travel sorts only show these clips.
+- **Playback**: zero is the last frame, not verified release. Show observed geometry and estimated control, not timing-dependent tests, notes or team comparisons.
+- **Partial**: 360 of the viewing clips stop before the archive goal marker. Their missing frames are not reconstructed. The exporter selects one continuous span with a consistent 5-on-4 roster including the scorer, both goalies and puck; it checks rink bounds, timestamps and step distances. It does not require independent shift agreement or a verified crossing.
+
+The count under **Tactical replay** shows matching goals versus the entire private library. **Show all** clears season, team and search filters while retaining the current goal. Select **All seasons** with EDM to see Edmonton only. PP shows goals scored; PK shows goals conceded.
+
+Playback draws straight-line positions between consecutive 100 ms samples at the display refresh rate. These are visual estimates, not additional observations. Pause, scrub and step to inspect source samples. All metrics, possession decisions, review notes and timing checks use the original 10 Hz clock. No extra tracking files are generated.
+
 Version 1.9 · 14 December 2026 · PK Lab 3.1 · Private research · 5-on-4 regular-season goals, 2023–24 through 2025–26
 
 **Public alternative:** [Practice replay](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice) uses fictional teams and two scripted routes. It shares the rink and analysis code, not the private clips, source checks or saved notes. Practice frames never enter the counts below.
@@ -8,7 +36,8 @@ Version 1.9 · 14 December 2026 · PK Lab 3.1 · Private research · 5-on-4 regu
 
 ## A five-minute shift review
 
-1. Open [Tactical replay](http://127.0.0.1:5173/#/replay) from More, or **Check replay** on a goal in Play Explorer. A link means “check availability,” not “validated.” No matching sequence means no reconstruction for that shot. The private server is required; see setup below.
+1. Select **Replay** beside **Play explorer**. With the local library enabled, this opens [Tactical replay](http://127.0.0.1:5173/#/replay); use **More → Practice replay** for the drill. On Pages, offline or without the library, **Replay** opens the fictional drill directly. A private goal link on those builds explains why the goal is unavailable.
+   To check a specific goal, use **Check replay** in Play Explorer on the private server. A link means “check availability,” not “validated.” No matching sequence means no reconstruction for that shot. See setup below.
 2. In EDM, 2025–26, Power play, search `2025-12-23`. There are three Draisaitl finishes against Calgary. Watch the NHL highlight first. Write down who moved, when the lane changed, and what the killer might have been protecting. Ignore the numbers until you have a read.
 3. **Start** goes to the earliest continuous sample; **−2 s** begins the more strictly checked window. Scrub or use the frame arrows (0.1 s). Zero is the estimated release, not the goal. Play at ¼, ½ or normal speed. Clicking play at the end restarts from the beginning. Pause to inspect a skater or see passing lines.
 4. Edmonton is orange on either side; read the PP/PK legend. Attack goes right, yellow is puck, white ring is the studied attacker. Select a jersey or use the dropdown when players overlap. Selecting a killer inspects that player without changing the studied attacker. Full rink includes the distant goalie. Turn off trails, outline or lanes to simplify.
@@ -74,6 +103,23 @@ Select **PK read** or **See PK reaction** after playback. Pick the attacker whos
 **Reproduction:** reaction.ts takes adjacent estimated control runs by different PP skaters at most 1.0 s from the previous last sample to the next first sample. Centre on the latter, allowing 0.5 s either side within the final two seconds. The previous run can extend earlier. No intermediate PK control run, confirmed pass, verified reception or causal response is implied. All clips also offer a fixed −1 to 0 s window regardless of estimates. No new model inputs or post-release data. Run qa-replay.mjs on replay-v2 for the counts: 575 qualifying windows across 569/1,832 clips (10/27 EDM PP 2025–26). In 165 of the 575 windows a different killer ended nearest the scorer's initial spot. Overlapping windows and goals from the same game are not independent; these are not rates of successful defensive coverage.
 
 **Why check the gap too?** In P1 the closest distance to Draisaitl's starting spot was 23.5 ft at both endpoints, despite the change in nearest defender. The change of identity alone would miss that detail.
+
+### Calgary: space already there vs space gained
+
+Dec 23, 2025, Oilers vs Flames. Same Edmonton unit and goalie against different PK groups (only Bahl repeats among Calgary skaters). The [NHL scoring sheet](https://www.nhl.com/scores/htmlreports/20252026/GS020585.HTM) identifies the units; the [NHL game account](https://www.nhl.com/news/calgary-flames-edmonton-oilers-game-recap-december-23-2023) identifies the last passes. These are source descriptions, not a new independent film review.
+
+| Seconds to estimated release | P1 closest to #29 | P1 PK width | P2 closest to #29 | P2 PK width |
+| --- | --- | ---: | --- | ---: |
+| −1.0 | Kuznetsov 21.1 ft | 20.9 ft | Backlund 3.3 ft | 21.8 ft |
+| −0.5 | Farabee 19.6 ft | 13.5 ft | Backlund 5.2 ft | 20.8 ft |
+| −0.1 | Farabee 14.3 ft | 12.4 ft | Backlund 7.5 ft | 19.5 ft |
+| 0.0 | Farabee 13.0 ft | 12.6 ft | Bahl 7.3 ft | 18.7 ft |
+
+**P1, 0:17 left — find the far side.** McDavid's shot, Hyman's recovery and backhand across the crease, Draisaitl arriving opposite. Half a second before release all four killers were on the other side of the rink centre line from #29 (lateral coordinates relative to the middle of the net). Kuznetsov was 2.5 ft from Hyman, Beecher 4.2 ft from McDavid. The puck crossed the middle while Wolf was still on Hyman's side at estimated release. Farabee was closing, but Draisaitl still had room. This is consistent with attention on the puck side; it doesn't establish that a particular defender abandoned #29 because of #97.
+
+**P2, 18:01 left — beat the coverage into the slot.** Follow #29 after the puck goes down to McDavid. Backlund was 2.0 ft away at −1.5 s. As Draisaitl cut inside the gap to Backlund grew to 8.0 ft at zero, with Bahl now closer. McDavid's return feed stayed on the same half of the ice through estimated release. A much shorter window, not a second backdoor play. Proximity to Bahl is not a confirmed touch.
+
+**What to watch:** the units were almost equally wide one second out, but the nearest gaps differed by nearly 18 ft. Width alone misses where the unit is relative to the receiver. Check both separation and whether it is growing. The last-second change is −8.1 ft vs +4.0 ft, calculated before rounding. Re-ending that second at −0.2, −0.1 or 0.0 s preserves both directions. Even allowing independent offsets from −0.2 to +0.2 s, P1 separation is larger and PK width smaller throughout (the positive offsets are a timing check on the finish only, not inputs to analysis). These are skater positions, not stick reach, intent or evidence of tactical effectiveness. Reproduce with the local replay QA below, clips 2025020585-512 and 2025020585-548.
 
 ### Calgary review anchors
 
@@ -181,6 +227,8 @@ Run from Frontend with Node 24:
 node --experimental-strip-types scripts/qa-possession.mjs --self-test
 node --experimental-strip-types scripts/qa-possession.mjs ../../work/replay-v2 ../../outputs/possession-30-reviewed.json
 node --experimental-strip-types scripts/qa-replay.mjs ../../work/replay-v2
+# With the full local export running at 127.0.0.1:5174:
+node scripts/qa-compare.mjs
 ```
 
 Keep the JSON outside Git. Schema: `{schema:1,cases:[{key,videoId,cohort,anchor,note,checks:[{at,expected,note}]}]}`. One game per case; videoId is the string of digits at the end of the NHL link. Cohort is `teaching` or `pilot`. Optional case-level `bracket:[earliest,latest]` encloses the exploratory anchor. Expected is a team and number like `EDM:97`, `free` or `unclear`. Times are seconds to hundredths. Compare the nearest 10 Hz sample (ties toward later time), then two frames either way. A dash means no estimate, not a pass. Partial windows lack at least one frame. No clipping to endpoints or use of the playback finish.
@@ -243,6 +291,7 @@ Use exactly **127.0.0.1**, not localhost. No menu? Check the directory before st
 
 ```powershell
 python Analytics/spatial/export_replay.py ../work
+python Analytics/spatial/export_watch.py ../work  # optional; writes only replay-v2/watch/
 Set-Location Frontend
 npm run qa:replay -- ../../work/replay-v2
 npm run qa:lab
@@ -258,7 +307,7 @@ Python 3.12 standard library suffices for the exporter. No Postgres connection. 
 - **Analytics/spatial/export_replay.py** joins frozen rows by game/event and year/shot, verifies period, goal time, scorer, teams, strength, home direction and high-confidence shot frame. Release is the audit estimate; align to the event clock by subtracting the frame lag to the goal at 10 Hz. Require both goalies, matching shifts (JSON, HTML fallback), no changes over two seconds, puck within 10 ft of the recorded shot and a near-net sample within 1 s of release and 0.5 s of the goal estimate. This checks consistency, not ground truth.
 - Walk backward from release. Stop at a missing or extra entity, invalid rink position, discontinuous timestamp, substitution or step exceeding 6 ft for a player or 18 ft for the puck per 0.1 s. Require at least 21 consecutive frames. Earlier lead-up also checks shift membership but has no separate possession guarantee. No interpolation. Analysis ends at estimated release. A one-second lookback at −2 s may use earlier context.
 - **index.json** is the searchable metadata. Each **game-event.json** stores original first/release frame indices, period, clock, shift source and an ordered roster (11 players sorted by ID). Each spots row is 11 [x,y] pairs in that order followed by the puck; length counts intervals, not rows. Compare frame offsets only within a clip. No time-only joins.
-- **Frontend/vite.config.ts** and **src/lab/Shell.tsx** gate local access. **Explorer.tsx** supplies the deep link. In **src/lab/replay/**: Replay loads only the chosen clip; Board draws the rink with Stills markings; geometry computes measurements; Panel presents the hockey context; Notes handles local reviews. **scripts/qa-replay.mjs** guards the core geometry.
+- **Frontend/vite.config.ts** and **src/lab/Shell.tsx** gate local access. **Explorer.tsx** supplies the deep link. In **src/lab/replay/**: useClip validates the chosen clip and, on demand, the second clip in Compare; Board draws the rink with Stills markings; geometry computes measurements; Panel presents the hockey context; Notes handles local reviews. **scripts/qa-replay.mjs** guards core geometry and timeline overlap.
 - Browser smoke check: Explorer → replay, switch roles and seasons, open a comparison row, pick #97 → #29, step/play/pause, save/edit/reload/export a note in a test profile. Check narrow and desktop layouts. Production should have #/practice but no private library, tracking requests or private JSON.
 
 **Revision 1.2:** Added tactical timeline inside Replay using the existing geometry. No additional route, data export, model or service.

@@ -15,7 +15,7 @@ export default defineConfig({
     configureServer(server) {
       server.middlewares.use('/__tactical', async (req, res) => {
         const dir = process.env.PK_REPLAY_DIR
-        const match = req.url?.match(/^\/(index|\d{10}-\d+)\.json$/)
+        const match = req.url?.match(/^\/((?:watch\/)?(?:index|\d{10}-\d+))\.json$/)
         res.setHeader('Cache-Control', 'no-store')
         res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
         if (!dir || !match || req.socket.remoteAddress !== '127.0.0.1'
@@ -27,7 +27,11 @@ export default defineConfig({
         try {
           const body = await readFile(join(dir, match[1] + '.json'))
           res.writeHead(200, { 'Content-Type': 'application/json' }).end(body)
-        } catch {
+        } catch (error) {
+          if (match[1] === 'watch/index' && (error as NodeJS.ErrnoException).code === 'ENOENT') {
+            res.writeHead(200, { 'Content-Type': 'application/json' }).end('[]')
+            return
+          }
           res.writeHead(404).end()
         }
       })

@@ -1,30 +1,3 @@
-.lab-inner {
-  padding-inline: 2vw;
-  gap: 1.4vw;
-}
-.lab-inner nav {
-  padding-left: 1.2vw;
-  margin-left: 1.2vw;
-  gap: 0.5vw;
-}
-.lab-inner nav a {
-  font-size: 0.97em;
-  padding-inline: 0.58vw;
-}
-.lab-inner select.lab-year {
-  background: #101e2c;
-  color: #fff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 6px;
-  margin-left: auto;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.lab-year + details {
-  margin-left: 0;
-}
 .lab-credit {
   margin: 16px 0 0;
   color: var(--steel);
@@ -227,44 +200,7 @@
 .trend-main .ice-stage {
   min-height: clamp(260px, 39vh, 470px);
 }
-@media (max-width: 1230px) {
-  .lab-inner nav svg {
-    display: none;
-  }
-  .lab-inner nav a {
-    font-size: 14px;
-  }
-  .lab-inner nav {
-    margin-left: 0.8vw;
-    padding-left: 0.8vw;
-  }
-}
 @media (max-width: 970px) {
-  .lab-inner {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
-    gap: 0 14px;
-    padding-inline: 14px;
-  }
-  .lab-inner nav {
-    grid-column: 1/-1;
-    grid-row: 2;
-    justify-content: space-between;
-    margin: 0;
-    padding: 0;
-  }
-  .lab-inner nav::before {
-    display: none;
-  }
-  .lab-inner nav a {
-    min-height: 46px;
-  }
-  .lab-inner nav svg {
-    display: block;
-  }
-  .lab-inner details {
-    z-index: 2;
-  }
   .trend-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -274,29 +210,6 @@
   }
 }
 @media (max-width: 740px) {
-  .lab-inner nav a {
-    font-size: clamp(11px, 3.1vw, 15px);
-    min-height: 54px;
-    padding-inline: 0;
-  }
-  .lab-inner {
-    gap: 0 9px;
-    padding-inline: 9px;
-  }
-  .lab-inner select.lab-year {
-    font-size: 13px;
-    padding: 5px 2px;
-  }
-  .lab-word {
-    width: 106px;
-  }
-  .lab-inner summary {
-    font-size: 14px;
-    gap: 1px;
-  }
-  .lab-inner > button {
-    padding-left: 7px;
-  }
   .match-nav .ice-switch {
     width: 100%;
     font-size: 0.88em;
@@ -344,16 +257,6 @@
   }
 }
 @media (max-width: 370px) {
-  .lab-inner {
-    gap: 0 5px;
-    padding-inline: 6px;
-  }
-  .lab-word {
-    width: 92px;
-  }
-  .lab-inner select.lab-year {
-    font-size: 12px;
-  }
   .trend-controls .ice-switch {
     font-size: 0.8em;
   }

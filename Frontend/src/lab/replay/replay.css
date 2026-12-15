@@ -9,6 +9,36 @@
 }
 .tr-step,.tr-between,.tr-line,.tr-top{justify-content:space-between}
 .tr-step {white-space:nowrap}
+.tr-scrub {display:flex;flex-wrap:wrap;gap:.3em 1.2em;border-block:1px solid var(--border)}
+.tactical .tr-scrub button,.tactical .tr-browser .tr-between button {color:var(--mint);font-weight:600}
+.tactical .tr-scrub button:hover,.tactical .tr-all[aria-pressed=true] {text-decoration:underline}
+.tactical :is(.tr-picker,.tr-compare) .tr-pick {display:flex;align-items:center;gap:.7em;padding:0 .75em;text-align:left;
+ min-width:0;border:1px solid #63839e;border-radius:8px;font-weight:600;background:#0a1523}
+.tr-pick svg {flex:none;color:var(--mint)}
+.tr-pick span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-browser {background:#0d1928;border:1px solid var(--border);border-radius:12px;color:inherit;
+ width:min(96vw,620px);padding:1.1em;max-height:94svh}
+.tr-browser::backdrop {background:#020912cc}
+.tr-browser input {width:100%;margin-block:.65em}
+.tr-browser .tr-between button {width:42px}
+.tr-results {max-height:55svh;overflow-y:auto;overscroll-behavior:contain}
+.tr-results h3 {font-size:.92em;color:var(--steel);margin:.75em 0 .25em}
+.tactical .tr-results button {display:grid;grid-template-columns:6em 1fr auto;align-items:center;
+ width:100%;padding:.65em;text-align:left;border-radius:6px;background:#142538;gap:.3em}
+.tr-results button[aria-current],.tr-results button:hover {background:#143b3c;color:var(--mint)}
+.tr-results small {color:var(--steel)}
+.tr-seek output {position:absolute;top:-1.45em;transform:translateX(-50%);z-index:2;pointer-events:none;
+ white-space:nowrap;background:#21364b;border-radius:5px;padding:.15em .55em;font-size:.9em}
+@media(max-width:520px){
+ .tactical .tr-results button {grid-template-columns:6em 1fr}
+ .tr-results small {grid-column:2}
+ .tr-scrub {font-size:13px;gap:0 .9em}
+}
+.tactical .tr-toggle {display:none}
+.tactical .tr-all {color:var(--mint);font-weight:650;margin-left:.65em;min-height:1.7em;text-decoration:underline;text-underline-offset:.2em}
+@media(max-width:420px) {
+  .tactical .ice-sub:has(.tr-all) {font-size:12px}
+}
 .tr-filters .ice-switch button {min-height:2.15em}
 .tr-picker {display:grid;grid-template-columns:1fr 1fr 2.25fr auto;gap:.75em;margin-bottom:1em}
 .tr-layout {display:grid;grid-template-columns:minmax(0,1.95fr) minmax(370px,1fr);gap:1em;align-items:start}
@@ -17,6 +47,9 @@
 .tr-stage p,.tr-read p {margin:.32em 0 0;color:#cedbea}
 .tr-stage small,.tr-read small,.tr-foot small {display:block;color:var(--steel);font-size:.92em}
 .tr-top {flex-wrap:wrap;}
+.tr-actions,.tactical .tr-actions button {display:flex;align-items:center;gap:1em}
+.tr-actions:empty {display:none}
+.tactical .tr-actions button {gap:.4em;font-weight:650;color:var(--mint)}
 .tr-top a {display:inline-flex;align-items:center;gap:.5em;font-weight:650}
 .tr-key {font-size:.94em;gap:1.1em;padding:1em 0 .3em;color:var(--steel)}
 .tr-key span:last-child {margin-left:auto}
@@ -40,7 +73,19 @@
 .tr-board g[role=button] {cursor:pointer}
 .tr-board g[role=button]:hover circle {stroke:white;}
 .tr-options,.tr-transport,.tr-foot {flex-wrap:wrap}
-.tr-options {margin:.75em 0}
+.tr-options {margin:0 0 .85em}
+.tr-transport {margin:.95em 0;gap:.8em}
+.tactical .tr-transport button:has(svg) {min-width:3.5em}
+@media(min-width:1200px) {
+  .tr-transport {font-size:1.05em}
+  .tr-transport select {min-width:6.5em}
+}
+.tactical .tr-transport button {min-height:42px;padding-inline:.95em}
+.tactical .tr-transport select {min-height:42px}
+.tactical .tr-transport button:hover:not(.tr-action,:disabled) {background:#162739}
+.tr-transport .tr-action svg {width:20px}
+.tactical .tr-transport .tr-action:hover {background:#a2ffdc}
+.tr-transport button:focus-visible {outline-offset:2px}
 .tactical :is(.tr-step,.tr-transport,.tr-options) button,.tactical .tr-action {
   display:inline-flex;align-items:center;justify-content:center;border:1px solid #39536c;border-radius:7px;
   padding:0 .79em;font-weight:600;
@@ -48,7 +93,7 @@
 .tr-options select {margin-left:auto;}
 .tactical .tr-options button[aria-pressed=true] {border-color:#3e9387;background:#143338;color:var(--mint)}
 .tactical .tr-action,.tactical .tr-action:hover:not(:disabled){background:var(--mint);color:#061922;}
-.tr-track {border-top:1px solid var(--border);padding:.8em 0}
+.tr-track {border-top:1px solid var(--border);padding:.8em 0 0}
 .tr-between {color:var(--steel);font-size:.94em}
 .tr-between strong {color:var(--mint)}
 .tr-now[data-state=transit] strong {color:#79d7ff}
@@ -169,15 +214,42 @@
   :is(.tr-time,.tr-moments) summary span {display:block;margin:.3em 0 0}
   .tr-time .tr-window {font-size:12px;padding:.65em .1em;gap:.15em}
 }
+@media(min-width:961px) and (max-height:820px) {
+ .tactical .ice-title {padding:.75em 0}
+ .tr-board {height:clamp(250px,39vh,320px)}
+ .tr-stage {padding:.85em}
+ .tr-key {padding-top:.6em}
+ .tr-transport {margin:.65em 0}
+}
 @media(max-width:960px) {
   .tr-layout {grid-template-columns:1fr}
   .tr-picker {grid-template-columns:1fr 1fr}
-  .tr-picker select[aria-label="Choose goal"]{grid-column:1/-1}
+  .tr-picker .tr-pick {grid-column:1/-1}
   .tr-step {grid-column:1/-1;justify-content:center}
   .tr-board {height:clamp(290px,54vw,430px)}
 }
 @media(max-width:620px) {
+ .tactical .tr-toggle {display:inline-flex;align-items:center;color:var(--mint);gap:.5em;font-weight:600}
+ .tactical .ice-title:has(.tr-toggle) {display:grid;gap:.25em;padding-bottom:.25em}
+ .tr-toggle[aria-expanded=false] + .tr-filters,
+ .ice-title:has(.tr-toggle[aria-expanded=false]) + .tr-picker > :is(input,select[aria-label="Sort plays"]) {display:none}
  .tr-filters {width:100%;display:grid;grid-template-columns:1.4fr 1fr}
+ .tr-picker .tr-step {justify-content:space-between}
+ .tactical .tr-step button {width:30%}
+ .tactical .tr-picker {margin-bottom:.65em}
+ .tactical .tr-picker + .tr-layout > .tr-stage > .tr-board {height:clamp(200px, 26.5svh, 320px)}
+ .tr-actions {font-size:.92em;justify-content:space-between;width:100%}
+ .tr-top {gap:0}
+ .tr-stage {display:flex;flex-direction:column}
+ .tr-stage > * {order:4}
+ .tr-stage > :is(.tr-top,.tr-key,.tr-board,.tr-now) {order:0}
+ .tr-track {display:contents}
+ .tr-track > :is(.tr-between,.tr-seek) {order:1}
+ .tr-track > .tr-between {margin-top:.4em}
+ .tr-transport {order:2}
+ .tr-track > .tr-guide {order:3}
+ .tr-stage .tr-transport {margin:.15em 0 .6em}
+ .tr-stage .tr-seek {margin:0}
  .tr-filters .ice-switch {grid-column:1/-1}
  .tr-filters .ice-switch button {flex:1}
  .tr-options select {width:100%;margin:0}
@@ -188,10 +260,54 @@
  .tr-key span:last-child {margin-left:0}
  .tr-transport {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em}
  .tr-between {font-size:12px}
- .tr-board {height: min(83vw,380px)}
+ .tr-board {height:clamp(210px, min(79vw, 32svh), 360px)}
+ .tactical .ice-title {padding:.85em 0}
+ .tr-top h2 {font-size:1.45em}
+ .tr-key {padding-top:.65em}
+ .tr-transport {margin:.7em 0}
  .tactical .tr-transport select {width:100%;font-size:13px;padding:0 1.25em 0 .35em;background-position:right .15em center;background-size:14px}
  .tactical .tr-transport button {padding:0;white-space:nowrap}
  .tr-now span {font-size:12px}
  .tr-top p {text-wrap:balance}
  .tr-grid {font-size:13px}
+}
+
+.tr-actions {flex-wrap:wrap;gap:.4em 1em}
+.tr-compare {color:inherit;background:#091523;border:1px solid var(--border);border-radius:14px;
+ width:min(96vw,1220px);padding:1.2em;max-height:96svh;overscroll-behavior:contain}
+.tr-compare::backdrop {background:#020912e8}
+.tr-compare > header {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1em}
+.tr-compare > header > button:last-of-type {width:40px}
+.tr-compare > header h2 {margin:0}
+.tr-compare .tr-pick b {color:var(--mint);white-space:nowrap}
+.tr-compare .tr-pick b + span {color:#dde9f6}
+.tr-dual {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+.tr-dual > section {background:#112337;padding:.9em;border-radius:10px}
+.tr-dual h3 {margin:0;font-size:1.1em;display:flex;align-items:center;gap:.55em;flex-wrap:wrap}
+.tr-dual h3 span {font-size:.86em;font-weight:500;color:var(--steel);margin-left:auto}
+.tr-dual h3 b {border-radius:4px;padding:.1em .45em;background:var(--mint);color:#071321}
+.tr-dual .tr-board {height:clamp(250px,46svh,485px)}
+.tr-align {display:flex;align-items:center;justify-content:space-between;gap:.6em;flex-wrap:wrap;
+ font-size:.95em;color:#bed1e4;padding-top:.5em}
+.tr-compare > .tr-align {padding:.8em 0}
+.tr-align b,.tr-compare > .tr-align button,.tr-compare output {color:var(--mint)}
+.tr-compare footer {background:#091523}
+.tr-compare footer .tr-align {flex-wrap:nowrap;white-space:nowrap}
+.tr-compare input[type=range] {min-width:0;flex:1;height:32px;cursor:pointer;accent-color:var(--mint)}
+.tr-compare .tr-transport {margin:.25em 0 0;justify-content:center}
+.tr-compare output {font-size:1.15em;font-weight:650;min-width:4.6em;text-align:center}
+@media(max-width:740px){
+ .tr-compare {width:100vw;max-width:100vw;max-height:100svh;padding:.65em;border-radius:0}
+ .tr-compare > header {gap:.25em}
+ .tr-compare > header h2 {font-size:1.05em}
+ .tr-compare > .tr-align {padding:.4em 0}
+ .tr-align {font-size:12px;padding-top:.2em;gap:.2em}
+ .tr-dual {grid-template-columns:minmax(0,1fr);gap:.5em}
+ .tr-dual > section {padding:.45em}
+ .tr-dual h3 {font-size:.95em}
+ .tr-dual .tr-key {padding:.18em 0}
+ .tr-dual .tr-board {height:clamp(145px,calc(50svh - 250px),300px)}
+ .tr-compare .tr-transport {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25em;font-size:13px}
+ .tr-compare .tr-transport output {grid-column:span 2}
+ .tr-compare .tr-transport button {padding:0}
 }

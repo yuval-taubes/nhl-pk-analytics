@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { checkWatch } from '../src/lab/replay/geometry.ts'
 import { join } from 'node:path'
 import { checkClip, distance, measure, releaseCheck, reviewMoments, segmentGap } from '../src/lab/replay/geometry.ts'
 import { possession } from '../src/lab/replay/possession.ts'
@@ -10,7 +11,21 @@ import { practice } from '../src/lab/replay/practice.ts'
 import { laneWindow } from '../src/lab/replay/geometry.ts'
 import { reaction, reactionWindows } from '../src/lab/replay/reaction.ts'
 
+import { advance, displayRow, overlap } from '../src/lab/replay/playback.ts'
+
 assert.equal(distance([1,1],[4,5]),5)
+assert.deepEqual(overlap(100,65,80,60),{startA:20,startB:0,zero:60,end:65})
+assert.deepEqual(overlap(22,105,22,105),{startA:0,startB:83,zero:22,end:22})
+assert.deepEqual(overlap(15,33,0,33),{startA:0,startB:33,zero:0,end:0})
+const motionRows=[[[1,4],[0,-3]],[[5,2],[10,7]],[[3,0],[0,0]]]
+assert.deepEqual(displayRow(motionRows,0.25),[[2,3.5],[2.5,-.5]])
+assert.deepEqual(displayRow(motionRows,1.5),[[4,1],[5,3.5]])
+assert.equal(displayRow(motionRows,1),motionRows[1])
+assert.equal(displayRow(motionRows,2),motionRows[2])
+assert.equal(advance(0,50,1,10),.5)
+assert.equal(advance(.5,200,.25,10),1)
+assert.equal(advance(2,500,.5,10),4.5)
+assert.equal(advance(9,350,1,10),10)
 const drills=[practice(false),practice(true)]
 for(const clip of drills)checkClip(clip,clip)
 assert.deepEqual(drills[0].spots.map(r=>r.filter((_,i)=>i!==8)),drills[1].spots.map(r=>r.filter((_,i)=>i!==8)))
@@ -136,6 +151,23 @@ function audit(root) {
   assert.equal(new Set(items.map(c=>c.key)).size,1832)
   assert.equal(new Set(items.map(c=>c.year+'-'+c.id)).size,1832)
   assert.equal(items.length,1832)
+  if(existsSync(join(root,'watch','index.json'))){
+    const extra=read('watch/index')
+    const all=[...items,...extra]
+    assert.equal(new Set(all.map(c=>c.key)).size,all.length)
+    assert.equal(new Set(all.map(c=>c.year+'-'+c.id)).size,all.length)
+    assert.equal(all.filter(c=>c.pp==='EDM'&&c.year===2025).length,63)
+    for(const entry of extra){
+      const c=checkWatch(read('watch/'+entry.key),entry)
+      assert.equal(c.ns,undefined)
+      assert.equal(c.finish,undefined)
+      assert.equal(timeline(c).frames.length,c.length+1)
+      const scorer=c.players.findIndex(p=>p.id===c.scorer)
+      const target=c.players.findIndex((p,i)=>p.attack&&!p.goalie&&i!==scorer)
+      assert.ok(Number.isFinite(measure(c,c.length,scorer,target).nearPuck))
+    }
+    console.log(extra.length,'additional clips verified separately')
+  }
   assert.deepEqual([2023,2024,2025].map(y=>items.filter(c=>c.year===y).length),[664,575,593])
   assert.equal(items.filter(c=>c.window).length,809)
   assert.equal(items.filter(c=>c.length>20).length,1826)
@@ -152,6 +184,12 @@ function audit(root) {
   for(const meta of items){
     assert.match(meta.key,/^\d{10}-\d+$/)
     const c=checkClip(read(meta.key),meta)
+    const display=c.spots.concat(c.finish??[])
+    for(let i=0;i<display.length;i++)assert.equal(displayRow(display,i),display[i])
+    if(c.finish?.length){
+      const mid=displayRow(display,c.length+.5)[11]
+      assert.ok(Math.abs(distance(mid,c.spots[c.length][11])-distance(mid,c.finish[0][11]))<1e-6)
+    }
     const track=possession(c)
     const motion=reviewMotion(c)
     const bar=timeline(c)
@@ -309,6 +347,27 @@ function audit(root) {
   console.log('Timeline default pair',counts,'EDM 97 to 29',edm)
   assert.deepEqual(['flips','strongFlip','changed','axisFlips'].map(key=>checks.filter(c=>c[key]).length),[208,35,676,206])
   assert.ok(checks.every(c=>!c.strongFlip || c.flips))
+  // Calgary: test timing sensitivity independently for the two goals.
+  // Positive offsets are display-only finish frames, never model inputs.
+  const [p1,p2]=[512,548].map(id=>{
+    const c=read('2025020585-'+id)
+    const rows=c.spots.concat(c.finish)
+    const pk=c.players.flatMap((p,i)=>!p.attack&&!p.goalie?[i]:[])
+    const scorer=c.players.findIndex(p=>p.id===c.scorer)
+    const sample=offset=>{
+      const row=rows[c.length+offset]
+      const ys=pk.map(i=>row[i][1])
+      return {width:Math.max(...ys)-Math.min(...ys),gap:Math.min(...pk.map(i=>distance(row[i],row[scorer])))}
+    }
+    return sample
+  })
+  for(const t of [-2,-1,0]){
+    assert.ok(p1(t).gap<p1(t-10).gap && p2(t).gap>p2(t-10).gap)
+  }
+  for(const a of [-2,-1,0,1,2])for(const b of [-2,-1,0,1,2]){
+    assert.ok(p1(a).gap>p2(b).gap && p1(a).width<p2(b).width)
+  }
+  assert.deepEqual([p1,p2].map(s=>[s(-1).gap.toFixed(1),s(-1).width.toFixed(1)]),[['14.3','12.4'],['7.5','19.5']])
   const first=checks.find(c=>c.year===2025&&c.id===205850114)
   assert.equal(first.changed,true)
   assert.equal(first.windows[2].gap.toFixed(2),'-8.07')

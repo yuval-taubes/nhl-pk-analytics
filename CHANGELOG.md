@@ -1,5 +1,11 @@
 # Release notes
 
+## [3.2.0 · Replay Lab](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice) · 2026-12-14
+
+- **Public and offline:** Replay now opens from the main navigation. Compare two fictional routes on one clock. Movement is interpolated for display; measurements still use the original samples.
+- **Local only:** browse 4,202 available goal sequences, including 63 Edmonton PP goals in 2025–26. Search by game or scorer, save moments and compare two clips. Playback-only and partial sequences remain outside team analysis.
+- **Reading the defence:** compare the current gap with one second earlier. [Two Calgary goals](docs/tactical_replay.md#calgary-space-already-there-vs-space-gained) illustrate why distance alone is incomplete. No new model inputs or NHL tracking assets in the public build.
+
 ## [3.1.0](https://yuval-taubes.github.io/nhl-pk-analytics/#/practice) · 2026-12-14
 
 - **Pages and offline:** More → Practice replay. Compare two defensive routes, follow the puck in slow motion and see which defender is nearest the passing line. The drill is synthetic. The six-season snapshot, forecast and historical models are unchanged.
